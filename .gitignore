@@ -8,3 +8,5 @@ infra/node_modules/
 coverage/
 .localstack/
 lab/out/
+.agency/
+.worktrees/

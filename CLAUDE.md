@@ -184,3 +184,10 @@ node scripts/trace.mjs      # event trace for a seed (debugging a battle)
 | Playtest lab | `lab/` | Seeded sims, agents, fuzzing, tuning; output in `lab/out/` (git-ignored) |
 | Tooling | `scripts/` | Generators, validators, build, e2e, screenshot scenes |
 | Docs | `docs/` | Design, guide, authoring, data, local dev, deploy, lab, security |
+
+<!-- groundhog-agency:start -->
+@AGENTS.md
+
+## Compact instructions
+When compacting, keep: ticket numbers and branches in flight, PR numbers, decisions and their reasons, open questions for the maintainer, and the next action. Drop: tool output, file contents, diffs, and anything already recorded in an issue or STATUS.md.
+<!-- groundhog-agency:end -->

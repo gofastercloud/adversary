@@ -12,6 +12,7 @@
     "validate": "node scripts/validate-content.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "build": "node scripts/build-web.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "dev": "node scripts/dev-server.mjs",
     "sim": "node scripts/simulate.mjs",
     "links": "node scripts/check-links.mjs",

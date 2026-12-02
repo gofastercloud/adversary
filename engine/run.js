@@ -26,7 +26,7 @@ export function newRun(content, { seed, doctrine = 'architect', assurance = 1, m
     usedAdv: [], usedEvents: [], stats: { battles: 0, elites: 0, bosses: 0, evictions: 0, cardsAdded: 0, upgrades: 0, removed: 0, bought: 0, wbCorrect: 0, wbTotal: 0, wbPerfect: 0, resLost: 0, fastEvicts: 0, wins: 0, byLetter: {} },
     result: null, ttx: null
   };
-  for (const id of d.deck) run.deck.push({ iid: 'd' + run.nextIid++, id, ml: 1 });
+  for (const id of d.deck) run.deck.push({ iid: 'd' + run.nextIid++, id, ml: 1, ...(content.cards[id]?.type === 'control' ? { mods: [] } : {}) });
   const rl = content.relics[d.relic]?.hooks?.passive?.maxResilience; if (rl) { run.res.max += rl; run.res.cur += rl; }
   if (mode === 'ttx') {
     const t = content.ttx.find(x => x.id === ttxId); if (!t) bad('unknown TTX ' + ttxId);
@@ -59,7 +59,11 @@ function genMap(content, run) {
 // ───────────────────────────── helpers ─────────────────────────────
 const newIid = (run) => 'd' + run.nextIid++;
 const cardDef = (content, id) => content.cards[id];
-function addCard(content, run, id, ml = 1) { run.deck.push({ iid: newIid(run), id, ml }); run.stats.cardsAdded++; }
+function addCard(content, run, id, ml = 1) { run.deck.push({ iid: newIid(run), id, ml, ...(cardDef(content, id)?.type === 'control' ? { mods: [] } : {}) }); run.stats.cardsAdded++; }
+function augmentFitsControl(augCard, ctrlCard) {
+  if (!augCard || augCard.type !== 'augment' || !ctrlCard || ctrlCard.type !== 'control' || !ctrlCard.cell) return false;
+  return (augCard.base || []).some(b => b === ctrlCard.cell || (b.endsWith('.*') && ctrlCard.cell.startsWith(b.slice(0, -1))));
+}
 function gainRelic(content, run, id, events) {
   if (run.relics.includes(id)) return false;
   run.relics.push(id);
@@ -74,7 +78,7 @@ function cardWeight(content, run, c) {
   const d = content.doctrines[run.doctrine];
   let w = rw * (d.focus.includes(c.fn) ? 2.2 : 1);
   if (c.type === 'augment') {
-    const fits = run.deck.some(x => { const dc = content.cards[x.id]; return dc.type === 'control' && dc.cell && c.base.some(b => b === dc.cell || (b.endsWith('.*') && dc.cell.startsWith(b.slice(0, -1)))); });
+    const fits = run.deck.some(x => augmentFitsControl(c, content.cards[x.id]));
     w *= fits ? 2 : 0.15;
   }
   // diminishing returns for duplicates
@@ -82,15 +86,90 @@ function cardWeight(content, run, c) {
   w *= dup >= 3 ? 0.1 : dup === 2 ? 0.4 : 1;
   return w;
 }
-function rollCards(content, run, n, bias = {}) {
+export function rollCards(content, run, n, bias = {}, opts = {}) {
   const pool = content.cardPool.map(id => content.cards[id]).filter(c => !c.unplayable);
+  const maxAugments = opts.maxAugments ?? 1;
   const out = [];
+  let augCount = 0;
   for (let i = 0; i < n; i++) {
-    const cand = pool.filter(c => !out.includes(c.id)).map(c => ({ c, w: cardWeight(content, run, c) * (bias[c.rarity] || 1) })).filter(x => x.w > 0);
+    const cand = pool
+      .filter(c => !out.includes(c.id) && (c.type !== 'augment' || augCount < maxAugments))
+      .map(c => ({ c, w: cardWeight(content, run, c) * (bias[c.rarity] || 1) }))
+      .filter(x => x.w > 0);
     if (!cand.length) break;
-    out.push(weightedPick(run.rng, run.seed, 'reward', cand, x => x.w).c.id);
+    const picked = weightedPick(run.rng, run.seed, 'reward', cand, x => x.w).c;
+    out.push(picked.id);
+    if (picked.type === 'augment') augCount++;
   }
   return out;
+}
+function rollHardeningMods(content, run, battle, limit = 2, stream = 'mod') {
+  const ctrls = run.deck.filter(c => content.cards[c.id]?.type === 'control' && (c.mods || []).length < 2);
+  if (!ctrls.length) return [];
+  const played = [...new Set(battle?.adv?.played || [])];
+  const focus = content.doctrines[run.doctrine]?.focus || [];
+  const rarityScore = { rare: 0.4, uncommon: 0.25, common: 0.1 };
+  const candidates = [];
+  for (const id of content.cardPool) {
+    const aug = content.cards[id];
+    if (!aug || aug.type !== 'augment' || aug.unplayable) continue;
+    const eligible = ctrls
+      .filter(c => augmentFitsControl(aug, content.cards[c.id]) && !(c.mods || []).includes(aug.id))
+      .sort((a, b) => (a.mods?.length || 0) - (b.mods?.length || 0) || b.ml - a.ml || a.iid.localeCompare(b.iid));
+    if (!eligible.length) continue;
+
+    const a = aug.aug || {};
+    const directHits = played.filter(tid => (a.resists || []).some(r => tid === r || tid.startsWith(r + '.')) || (a.expert || []).some(x => tid === x.tech || tid.startsWith(x.tech + '.')));
+    const mitHits = [];
+    for (const tid of played) {
+      const tm = content.techs?.[tid]?.m || content.techs?.[tid.split('.')[0]]?.m || [];
+      for (const m of a.mit || []) if (tm.includes(m)) { mitHits.push({ tid, mit: m }); break; }
+    }
+    const covHits = played.filter(tid => {
+      const base = tid.split('.')[0];
+      return a.cov?.protect?.[tid] || a.cov?.protect?.[base] || a.cov?.detect?.[tid] || a.cov?.detect?.[base];
+    });
+    const matched = directHits.length > 0 || mitHits.length > 0 || covHits.length > 0 ? 1 : 0;
+    const tie = rand(run.rng, run.seed, stream) * 0.5;
+    const score = directHits.length * 10 + mitHits.length * 4 + covHits.length * 3 + (focus.includes(aug.fn) ? 1.5 : 0) + (rarityScore[aug.rarity] || 0) + tie;
+    candidates.push({ aug, eligible, directHits, mitHits, covHits, matched, score });
+  }
+  candidates.sort((a, b) => b.matched - a.matched || b.score - a.score || a.aug.id.localeCompare(b.aug.id));
+
+  const out = [];
+  const usedTargets = new Set();
+  for (const cand of candidates) {
+    if (out.length >= limit) break;
+    const ctrl = cand.eligible.find(c => !usedTargets.has(c.iid)) || cand.eligible[0];
+    usedTargets.add(ctrl.iid);
+    let reason;
+    if (cand.directHits.length) {
+      const tid = cand.directHits[0];
+      reason = `Counters ${tid} (${content.techs?.[tid]?.n || tid}) played this battle`;
+    } else if (cand.mitHits.length) {
+      const { tid, mit } = cand.mitHits[0];
+      reason = `Mitigates ${tid} via ${mit} ${content.mits?.[mit]?.n || ''}`.trim();
+    } else if (cand.covHits.length) {
+      const tid = cand.covHits[0];
+      reason = `Covers ${tid} (${content.techs?.[tid]?.n || tid}) played this battle`;
+    } else {
+      reason = `Hardens ${content.cards[ctrl.id]?.name || ctrl.id} with ${cand.aug.name}`;
+    }
+    out.push({ augId: cand.aug.id, targetIid: ctrl.iid, targetCardId: ctrl.id, reason });
+  }
+  return out;
+}
+function applyHardeningMod(content, run, iid, augId, events) {
+  const ctrl = run.deck.find(x => x.iid === iid);
+  if (!ctrl) bad('No such control card.');
+  const ctrlDef = content.cards[ctrl.id];
+  const augDef = content.cards[augId];
+  if (!augmentFitsControl(augDef, ctrlDef)) bad('That hardening mod does not fit that control.');
+  ctrl.mods = ctrl.mods || [];
+  if (ctrl.mods.length >= 2) bad('Control already has 2 hardening mods.');
+  if (ctrl.mods.includes(augId)) bad('Control already has that hardening mod.');
+  ctrl.mods.push(augId);
+  events.push({ t: 'mod_applied', iid: ctrl.iid, card: ctrl.id, augId });
 }
 function rollRelics(content, run, n, rarityBias = { common: 50, uncommon: 35, rare: 15 }) {
   const pool = content.relicPool.filter(id => !run.relics.includes(id)).map(id => content.relics[id]);
@@ -132,7 +211,7 @@ function enterNode(content, run, node, events) {
       break;
     }
     case 'shop': run.phase = 'shop'; run.shop = makeShop(content, run); break;
-    case 'rest': run.phase = 'rest'; run.rest = { done: false }; break;
+    case 'rest': run.phase = 'rest'; run.rest = { done: false, mods: rollHardeningMods(content, run, null, 3, 'restmod') }; break;
     case 'event': {
       const pool = Object.keys(content.events).filter(e => !run.usedEvents.includes(e));
       const id = (pool.length ? pool : Object.keys(content.events))[randInt(run.rng, run.seed, 'event', (pool.length ? pool : Object.keys(content.events)).length)];
@@ -203,7 +282,7 @@ function startBattle(content, run, events) {
   const ttx = run.mode === 'ttx' ? content.ttx.find(t => t.id === run.ttx.id) : null;
   const bseed = `${run.seed}|b${run.visited.length}|${run.act}.${run.step}`;
   run.battle = B.newBattle(content, {
-    seed: bseed, deck: run.deck.filter(c => content.cards[c.id].type !== 'status' || true).map(c => ({ ...c })),
+    seed: bseed, deck: run.deck.filter(c => content.cards[c.id].type !== 'status' || true).map(c => ({ ...c, ...(c.mods?.length ? { mods: [...c.mods] } : {}) })),
     adversary: { id: n.adv, tier: n.tier, boss: n.type === 'boss', elite: n.type === 'elite' },
     resilience: { cur: run.res.cur, max: run.res.max }, relics: run.relics, doctrine: run.doctrine, assurance: run.assurance,
     flags: run.flags, modelBonus: run.modelBonus, ttx: ttx ? { injects: ttx.injects, objectives: ttx.objectives, rounds: ttx.rounds } : null
@@ -231,7 +310,7 @@ function finishBattle(content, run, events) {
   const money = base + fast + noDamage;
   run.money += money;
   const bias = n.type === 'elite' ? { uncommon: 1.6, rare: 2.5 } : n.type === 'boss' ? { rare: 3 } : {};
-  run.reward = { adv: r.adversary, type: n.type, how: r.how, money, fast, noDamage, resLost: r.resLost, cards: rollCards(content, run, 3, bias), relics: n.type === 'boss' || n.type === 'elite' ? rollRelics(content, run, n.type === 'boss' ? 3 : 1, n.type === 'boss' ? { common: 20, uncommon: 45, rare: 35 } : undefined) : [], cardTaken: false, relicTaken: false, debt: r.debt, harvested: r.harvested };
+  run.reward = { adv: r.adversary, type: n.type, how: r.how, money, fast, noDamage, resLost: r.resLost, cards: rollCards(content, run, 3, bias), relics: n.type === 'boss' || n.type === 'elite' ? rollRelics(content, run, n.type === 'boss' ? 3 : 1, n.type === 'boss' ? { common: 20, uncommon: 45, rare: 35 } : undefined) : [], mods: rollHardeningMods(content, run, b, 2, 'mod'), cardTaken: false, relicTaken: false, modTaken: false, debt: r.debt, harvested: r.harvested };
   run.phase = 'reward';
   if (n.type === 'boss') { run.res.max += 4; run.res.cur = Math.min(run.res.max, run.res.cur + 4); }
 }
@@ -290,6 +369,22 @@ export function runAction(content, run0, action, { inPlace = false } = {}) {
       gainRelic(content, run, action.id, events); run.reward.relicTaken = true; break;
     }
     case 'SKIP_RELIC': { if (ph !== 'reward') bad('No reward.'); run.reward.relicTaken = true; break; }
+    case 'APPLY_MOD': {
+      if (ph !== 'reward' || run.reward.modTaken) bad('No hardening mod to apply.');
+      let augId, iid;
+      if (action.index != null) {
+        const offer = run.reward.mods?.[action.index];
+        if (!offer) bad('No such mod offer.');
+        augId = offer.augId; iid = offer.targetIid;
+      } else {
+        augId = action.augId; iid = action.iid;
+        if (!augId || !iid || !(run.reward.mods || []).some(m => m.augId === augId)) bad('Not offered.');
+      }
+      applyHardeningMod(content, run, iid, augId, events);
+      run.reward.modTaken = true;
+      break;
+    }
+    case 'SKIP_MOD': { if (ph !== 'reward') bad('No reward.'); run.reward.modTaken = true; events.push({ t: 'mod_skipped' }); break; }
     case 'DONE_REWARD': {
       if (ph !== 'reward') bad('No reward.');
       if (!run.reward.cardTaken) bad('Take or skip a card first.');
@@ -324,6 +419,10 @@ export function runAction(content, run0, action, { inPlace = false } = {}) {
       if (action.choice === 'heal') heal(run, Math.ceil(run.res.max * 0.3));
       else if (action.choice === 'upgrade') { const c = run.deck.find(x => x.iid === action.iid); if (!c || c.ml >= 3 || content.cards[c.id].type === 'status') bad('Cannot upgrade that.'); c.ml++; run.stats.upgrades++; events.push({ t: 'upgraded', id: c.id, ml: c.ml }); }
       else if (action.choice === 'remove') { const i = run.deck.findIndex(x => x.iid === action.iid); if (i < 0) bad('No such card.'); run.deck.splice(i, 1); run.stats.removed++; events.push({ t: 'card_removed', id: action.iid }); }
+      else if (action.choice === 'harden') {
+        if (!action.augId || !action.iid || !(run.rest.mods || []).some(m => (typeof m === 'string' ? m : m.augId) === action.augId)) bad('That hardening mod is not available here.');
+        applyHardeningMod(content, run, action.iid, action.augId, events);
+      }
       else bad('Unknown rest option.');
       run.rest.done = true; break;
     }

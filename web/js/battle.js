@@ -268,7 +268,7 @@ export function BattleScreen() {
       const pc = B.cardCost(content, b, shown);
       const pbase = B.effCard(content, b, shown).cost;
       const pSoar = !!b.soarCascade && pd.fn === 'respond';
-      return html`<div class=${cx('card-preview', touch && 'sheet')} aria-hidden="true"><${Card} content=${content} def=${pd} ml=${b.cards[shown].ml} cost=${pc} discounted=${pc < pbase || pSoar} tiltOn=${false} cls=${cx('big-preview', pSoar && 'soar-armed')}>${pSoar && html`<div class="soar-badge">⚡ SOAR · 0 · NO PERSISTENCE</div>`}</${Card}></div>`;
+      return html`<div class=${cx('card-preview', touch && 'sheet')} aria-hidden="true"><${Card} content=${content} def=${pd} ml=${b.cards[shown].ml} mods=${b.cards[shown].mods} iid=${shown} cost=${pc} discounted=${pc < pbase || pSoar} tiltOn=${false} cls=${cx('big-preview', pSoar && 'soar-armed')}>${pSoar && html`<div class="soar-badge">⚡ SOAR · 0 · NO PERSISTENCE</div>`}</${Card}></div>`;
     })()}
     <div class="bottom">
       <div class="deckcol" ref=${popRef}>
@@ -305,7 +305,7 @@ export function BattleScreen() {
     ${stage && html`<div class="adv-stage">${playedStage ? html`<${AdvPlay} key=${stage.i} p=${playedStage} content=${content} b=${b} advc=${advc} intel=${b.intel}/>` : html`<div class="adv-play"><div class="kicker">${b.adv.name.toUpperCase()}</div><h3>is acting…</h3></div>`}</div>`}
     ${b.ttx?.pending && !b.over && html`<${DecisionModal} d=${b.ttx.pending} content=${content} onChoose=${(c) => doAction({ type: 'DECIDE', choice: c })} b=${b}/>`}
     ${hold && b.over && html`<${BattleEnd} b=${b} content=${content} run=${run}/>`}
-    ${inspect && html`<${Modal} onClose=${() => setInspect(null)}><div class="row" style="gap:2rem;align-items:flex-start"><${Card} content=${content} def=${content.cards[b.cards[inspect].id]} ml=${b.cards[inspect].ml} cls="big" tiltOn=${false}/><div><${CardTip} content=${content} def=${content.cards[b.cards[inspect].id]} ml=${b.cards[inspect].ml}/></div></div><//>`}
+    ${inspect && html`<${Modal} onClose=${() => setInspect(null)}><div class="row" style="gap:1.5rem;align-items:flex-start;flex-wrap:wrap;justify-content:center"><${Card} content=${content} def=${content.cards[b.cards[inspect].id]} ml=${b.cards[inspect].ml} mods=${b.cards[inspect].mods} iid=${inspect} cls="big" tiltOn=${false}/><div style="flex:1;min-width:240px"><${CardTip} content=${content} def=${content.cards[b.cards[inspect].id]} ml=${b.cards[inspect].ml} mods=${b.cards[inspect].mods || []}/></div></div><//>`}
   </div>`;
 }
 

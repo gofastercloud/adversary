@@ -26,6 +26,17 @@
 .card-type { text-align: center; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--fn) 82%, #f8fafc); margin-bottom: 3px; }
 .card-text { flex: 1; margin: 0 2px; padding: 4px 5px; background: var(--card-text-bg, #080d14); border-radius: 7px; border: 1px solid color-mix(in srgb, var(--fn) 22%, rgba(255, 255, 255, .08)); font-size: 10.5px; line-height: 1.24; overflow: hidden; color: #e2e8f0; }
 .card-text p { margin: 0 0 2px; } .card-text .k-note { color: #94a3b8; font-style: italic; } .card-text .k-ward { color: color-mix(in srgb, var(--st) 55%, #fff); font-weight: 600; } .card-text .k-detect { color: #ffd9a0; } .card-text .k-mit { color: #9fd8ff; font-size: 9.5px; } .card-text .k-counter { color: #9bffb5; } .card-text .k-aura { color: #ffe27a; }
+.card-mods { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 3px 2px 0; }
+.mod-sock { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 2px 4px; border-radius: 5px; font-size: 8.5px; line-height: 1.1; font-family: var(--font-ui); border: 1px dashed rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .03); color: #94a3b8; }
+.mod-sock.filled { border-style: solid; border-color: color-mix(in srgb, var(--good, #4ade80) 65%, transparent); background: color-mix(in srgb, var(--good, #4ade80) 14%, #05110a); color: #d6ffe4; font-weight: 600; }
+.mod-sock svg { width: 10px; height: 10px; flex: none; color: var(--good, #4ade80); }
+.mod-sock .mod-dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); flex: none; }
+.mod-sock .mod-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.mini .card-mods { display: none; }
+.card.big .card-mods { gap: 5px; margin: 5px 4px 0; }
+.card.big .mod-sock { font-size: 11px; padding: 3px 6px; gap: 5px; }
+.card.big .mod-sock svg { width: 13px; height: 13px; }
+.tip-mods { margin: .45em 0 .2em; padding-top: .35em; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .8rem; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; margin: 3px 6px 1px; font-size: 9px; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; }
 .card-foot .gem { width: 9px; height: 9px; transform: rotate(45deg); background: #8d97c0; border: 1px solid #000; } .rar-uncommon .gem { background: #4ade80; } .rar-rare .gem { background: #ffd23d; box-shadow: 0 0 8px #ffd23d; }
 .card .foil { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: color-dodge; border-radius: 11px; background: conic-gradient(from calc(var(--fa, 0) * 1deg) at calc(var(--mx, .5) * 100%) calc(var(--my, .5) * 100%), #ff7ad9, #ffd23d, #6dffb0, #6dd5ff, #b58cff, #ff7ad9); transition: opacity .2s; }

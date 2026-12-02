@@ -1,0 +1,432 @@
+{
+  "name": "adversary-tutorial",
+  "mode": "browser",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "color_scheme": "dark",
+  "cursor": true,
+  "poster_time": 5.0,
+  "frame": {
+    "preset": "midnight",
+    "padding": 36,
+    "radius": 14,
+    "shadow": true,
+    "window_bar": false
+  },
+  "narration": {
+    "model": "fal-ai/elevenlabs/tts/eleven-v3",
+    "voice": "Charlie",
+    "speed": 1.08,
+    "pad_steps": true,
+    "gap_ms": 200,
+    "volume": 1.0
+  },
+  "music": {
+    "prompt": "clean dark cyber-tactical synthwave instrumental tutorial underscore, warm pulsing bassline, subtle minimal electronic percussion, focused atmospheric pads, 102 bpm, no vocals, no lyrics",
+    "model": "fal-ai/elevenlabs/music/v2.5",
+    "duration_sec": 135,
+    "volume": 0.16,
+    "duck_db": -12.0,
+    "fade_in": 1.0,
+    "fade_out": 2.0
+  },
+  "captions": {
+    "burn_in": false,
+    "max_chars": 48
+  },
+  "scenes": [
+    {
+      "name": "ch1-setup",
+      "mode": "browser",
+      "transition": {
+        "type": "dissolve",
+        "duration": 0.45
+      },
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:5174/",
+          "wait_until": "networkidle"
+        },
+        {
+          "action": "wait_for",
+          "selector": ".art-hero",
+          "state": "visible"
+        },
+        {
+          "action": "eval",
+          "script": "window.__adv?.app?.saveSettings?.({ mute: true, musicMute: true });"
+        },
+        {
+          "action": "hover",
+          "selector": ".art-hero",
+          "steps": 14,
+          "after_ms": 350,
+          "highlight": {
+            "selector": ".art-hero",
+            "style": "callout",
+            "color": "#00ff9c",
+            "border_width": 3,
+            "duration_ms": 2400
+          },
+          "narrate": "Welcome to ADVERSARY. Here is how to defend your first network, from mission setup to post-incident hardening."
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('New run')",
+          "steps": 14,
+          "pre_ms": 100,
+          "after_ms": 400
+        },
+        {
+          "action": "wait_for",
+          "selector": ".setup .picker",
+          "state": "visible"
+        },
+        {
+          "action": "click",
+          "selector": ".setup .picker button:has-text('Enterprise IT')",
+          "steps": 12,
+          "after_ms": 300,
+          "highlight": {
+            "selector": ".setup .picker button:has-text('Enterprise IT')",
+            "style": "callout",
+            "color": "#00ff9c",
+            "border_width": 3,
+            "duration_ms": 2000
+          }
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.ladder-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });",
+          "after_ms": 200
+        },
+        {
+          "action": "hover",
+          "selector": ".ladder-box",
+          "steps": 12,
+          "after_ms": 300,
+          "highlight": {
+            "selector": ".ladder-box",
+            "style": "spotlight",
+            "dim_opacity": 0.45,
+            "duration_ms": 2400
+          },
+          "narrate": "Choose Enterprise IT, Zero Trust Architect, and Threat Landscape Rung zero Training for a clear first run."
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const d = document.querySelector('.begin-bar details'); if (d) d.open = true; })()",
+          "after_ms": 150
+        },
+        {
+          "action": "type",
+          "selector": ".begin-bar input",
+          "text": "tut-14",
+          "delay": 35,
+          "after_ms": 200
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('Begin operation')",
+          "steps": 10,
+          "after_ms": 300
+        },
+        {
+          "action": "wait_for",
+          "selector": ".boss-intel",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".boss-intel",
+          "steps": 10,
+          "after_ms": 300,
+          "highlight": {
+            "selector": ".boss-intel",
+            "style": "callout",
+            "color": "#ff5470",
+            "border_width": 3,
+            "duration_ms": 2600
+          },
+          "narrate": "On the operation map, check the Act Boss Intel banner first. It highlights the counter-mitigations you should draft before the boss."
+        },
+        {
+          "action": "click",
+          "selector": ".node.avail",
+          "steps": 10,
+          "after_ms": 300
+        },
+        {
+          "action": "wait_for",
+          "selector": ".brief",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".brief .kc",
+          "steps": 10,
+          "after_ms": 300,
+          "highlight": {
+            "selector": ".brief .kc",
+            "style": "spotlight",
+            "dim_opacity": 0.45,
+            "duration_ms": 2600
+          },
+          "narrate": "Every battle opens with a MITRE ATT&CK briefing. Green chips show mitigations your deck covers; red chips mark your blind spots."
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.brief button.primary')?.scrollIntoView({ block: 'center', behavior: 'instant' });",
+          "after_ms": 150
+        },
+        {
+          "action": "click",
+          "selector": ".brief button.primary",
+          "steps": 10,
+          "after_ms": 350
+        },
+        {
+          "action": "wait_for",
+          "selector": ".battle .hand .card",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".scoreboard",
+          "steps": 12,
+          "after_ms": 300,
+          "highlight": {
+            "selector": ".scoreboard",
+            "style": "callout",
+            "color": "#38bdf8",
+            "border_width": 3,
+            "duration_ms": 2600
+          },
+          "narrate": "Watch the scoreboard: lose if Resilience hits zero or the Adversary Goal fills. Fill Exposure to win early."
+        },
+        {
+          "action": "hover",
+          "selector": ".hand",
+          "steps": 12,
+          "after_ms": 250,
+          "highlight": {
+            "selector": ".hand",
+            "style": "spotlight",
+            "dim_opacity": 0.45,
+            "duration_ms": 1800
+          }
+        },
+        {
+          "action": "click",
+          "selector": ".hand .card[data-iid='d7']",
+          "steps": 10,
+          "after_ms": 250
+        },
+        {
+          "action": "press",
+          "key": "Enter",
+          "after_ms": 500,
+          "narrate": "Cards pair NIST CSF two-point-zero with STRIDE. Play Identify to reveal the target asset and ward-versus-power trajectory."
+        },
+        {
+          "action": "hover",
+          "selector": ".hud-next",
+          "steps": 14,
+          "after_ms": 350,
+          "zoom": {
+            "selector": ".hud-next",
+            "scale": 1.38,
+            "ease_ms": 350,
+            "duration_ms": 1800
+          }
+        },
+        {
+          "action": "click",
+          "selector": ".hand .card[data-iid='d0']",
+          "steps": 12,
+          "after_ms": 350
+        },
+        {
+          "action": "click",
+          "selector": "[data-asset='vpn']",
+          "steps": 14,
+          "after_ms": 700,
+          "narrate": "Deploy a Protect control like Phishing-Resistant MFA directly onto the targeted Edge VPN to raise its Spoofing ward."
+        },
+        {
+          "action": "click",
+          "selector": ".hand-slot:has([data-iid='d9']) .pin-btn",
+          "steps": 14,
+          "after_ms": 550,
+          "highlight": {
+            "selector": ".hand-slot:has([data-iid='d9'])",
+            "style": "callout",
+            "color": "#ffd23d",
+            "border_width": 3,
+            "duration_ms": 2200
+          },
+          "narrate": "Out of Energy? Use Pin one to retain Host Isolation in your hand for next round instead of discarding it."
+        },
+        {
+          "action": "click",
+          "selector": ".energy-wrap button.good",
+          "steps": 10,
+          "after_ms": 1000
+        },
+        {
+          "action": "wait_for",
+          "selector": ".hand .card[data-iid='d8']",
+          "state": "visible",
+          "timeout": 10000
+        },
+        {
+          "action": "click",
+          "selector": ".hand .card[data-iid='d8']",
+          "steps": 12,
+          "after_ms": 350
+        },
+        {
+          "action": "click",
+          "selector": "[data-asset='ws']",
+          "steps": 14,
+          "after_ms": 800,
+          "highlight": {
+            "selector": ".hand-slot:has([data-iid='d9'])",
+            "style": "callout",
+            "color": "#00ff9c",
+            "border_width": 3,
+            "duration_ms": 2400
+          },
+          "narrate": "Hidden footholds linger quietly. Play a Detect card to expose one and arm SOAR Cascade, dropping your Respond card to zero Energy."
+        },
+        {
+          "action": "click",
+          "selector": ".hand .card[data-iid='d9']",
+          "steps": 12,
+          "after_ms": 350
+        },
+        {
+          "action": "click",
+          "selector": "[data-asset='ws']",
+          "steps": 14,
+          "after_ms": 900,
+          "narrate": "Trigger your free Respond card on the revealed foothold to evict the intruder and push Exposure higher."
+        },
+        {
+          "action": "click",
+          "selector": ".energy-wrap button.good",
+          "steps": 10,
+          "after_ms": 700
+        },
+        {
+          "action": "wait_for",
+          "selector": ".energy-wrap button.good:not([disabled])",
+          "state": "visible",
+          "timeout": 12000
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const { app, store } = window.__adv; const content = store.get().content; const playTurn = () => { const order = ['respond', 'detect', 'recover', 'identify', 'protect', 'govern']; for (let k = 0; k < 6; k++) { const bb = store.get().run?.battle; if (!bb || bb.over) return; const rev = bb.footholds.filter(f => f.revealed); const hid = bb.footholds.filter(f => !f.revealed); const sorted = [...bb.hand].sort((a, b) => { const fa = content.cards[bb.cards[a].id]?.fn || ''; const fb = content.cards[bb.cards[b].id]?.fn || ''; return (order.indexOf(fa) === -1 ? 9 : order.indexOf(fa)) - (order.indexOf(fb) === -1 ? 9 : order.indexOf(fb)); }); let played = false; for (const iid of sorted) { const c = content.cards[bb.cards[iid].id]; if (!c || c.unplayable || c.type === 'status') continue; const tgts = []; if (c.target === 'foothold') { for (const f of rev) tgts.push({ fid: f.id }); } else if (c.target === 'asset') { if (c.fn === 'respond' && rev.length) { for (const f of rev) tgts.push({ asset: f.asset }); } if (c.fn === 'detect' && hid.length) { for (const f of hid) tgts.push({ asset: f.asset }); } const byUrgency = [...bb.assets].sort((a, b) => (b.jewel ? 1 : 0) - (a.jewel ? 1 : 0) || a.hp - b.hp); for (const a of byUrgency) tgts.push({ asset: a.id }); } else if (!c.target || c.target === 'none') { tgts.push({}); } for (const t of tgts) { const r = app.act({ type: 'BATTLE', action: { type: 'PLAY', iid, target: t } }); if (r?.ok) { played = true; break; } } if (played) break; } if (!played) break; } }; for (let r = 0; r < 12; r++) { const bb = store.get().run?.battle; if (!bb || bb.over || bb.round >= 10) break; playTurn(); if (store.get().run?.battle?.over) break; app.act({ type: 'BATTLE', action: { type: 'END_TURN' } }); } store.set({ levelup: null }); if (store.get().run?.battle?.over) { store.set({ holdBattle: true }); } else { playTurn(); } })()",
+          "after_ms": 500
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const b = document.querySelector('.energy-wrap button.good'); if (b && !b.disabled) b.click(); })()",
+          "after_ms": 2800,
+          "narrate": "Keep defending across the window until the operation is contained and victory is secured."
+        },
+        {
+          "action": "wait_for",
+          "selector": ".verdict-h",
+          "state": "visible",
+          "timeout": 15000
+        },
+        {
+          "action": "eval",
+          "script": "window.__adv?.store?.set?.({ levelup: null });",
+          "after_ms": 150
+        },
+        {
+          "action": "click",
+          "selector": ".modal button.primary",
+          "steps": 10,
+          "after_ms": 400
+        },
+        {
+          "action": "eval",
+          "script": "window.__adv?.store?.set?.({ levelup: null, holdBattle: false });",
+          "after_ms": 200
+        },
+        {
+          "action": "wait_for",
+          "selector": ".lessons-panel",
+          "state": "visible"
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.lessons-panel')?.scrollIntoView({ block: 'center', behavior: 'instant' });",
+          "after_ms": 250
+        },
+        {
+          "action": "hover",
+          "selector": ".lessons-panel",
+          "steps": 14,
+          "after_ms": 400,
+          "highlight": {
+            "selector": ".lessons-panel",
+            "style": "callout",
+            "color": "#4ade80",
+            "border_width": 3,
+            "duration_ms": 2400
+          },
+          "narrate": "After victory, turn every battle into a Post-Incident Lesson Learned by forging a permanent Hardening Mod onto a control."
+        },
+        {
+          "action": "click",
+          "selector": ".harden-card button.good",
+          "steps": 14,
+          "after_ms": 700
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.reward .cards')?.scrollIntoView({ block: 'center', behavior: 'instant' });",
+          "after_ms": 250
+        },
+        {
+          "action": "hover",
+          "selector": ".reward-card:has(.counter-badge)",
+          "steps": 14,
+          "after_ms": 450,
+          "highlight": {
+            "selector": ".reward-card:has(.counter-badge)",
+            "style": "callout",
+            "color": "#ffd23d",
+            "border_width": 3,
+            "duration_ms": 2600
+          },
+          "narrate": "Next, draft a Counter-Boss card flagged against Wizard Spider's mitigations to harden your deck for the Act finale."
+        },
+        {
+          "action": "click",
+          "selector": ".reward-card:has(.counter-badge) .card",
+          "steps": 14,
+          "after_ms": 700
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.reward button.good.big')?.scrollIntoView({ block: 'center', behavior: 'instant' });",
+          "after_ms": 200
+        },
+        {
+          "action": "click",
+          "selector": ".reward button.good.big",
+          "steps": 12,
+          "after_ms": 1000,
+          "narrate": "Return to the map, adapt your architecture, and defend the network in ADVERSARY."
+        }
+      ]
+    }
+  ]
+}

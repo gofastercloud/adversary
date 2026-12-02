@@ -72,12 +72,29 @@
 .reward { max-width: 1100px; margin: 0 auto; width: 100%; padding: 1.4rem; text-align: center; } .reward .cards { display: flex; gap: 1.4rem; justify-content: center; margin: 1rem 0; flex-wrap: wrap; } .reward .cards .card { cursor: pointer; --card-w: 190px; --card-h: 272px; font-size: 15px; } .reward .cards .card .card-text { font-size: 12.5px; } .reward .cards .card:hover { transform: translateY(-10px) scale(1.06); }
 .tally { display: grid; gap: .3rem; max-width: 420px; margin: 0 auto 1rem; text-align: left; font-family: var(--font-mono); font-size: .9rem; } .tally div { display: flex; justify-content: space-between; padding: .2rem .6rem; border-radius: 6px; background: rgba(255, 255, 255, .04); animation: rise .4s both; animation-delay: calc(var(--i) * 140ms); } .tally .tot { background: rgba(255, 210, 61, .14); color: #ffd23d; font-weight: 700; font-size: 1.1rem; }
 .debrief { text-align: left; margin: 1rem auto; max-width: 900px; padding: 1rem 1.2rem; } .debrief h4 { margin-bottom: .4rem; font-size: 1rem; } .debrief ul { margin: .3rem 0 0; padding-left: 1.1em; font-size: .85rem; } .debrief li { margin: .25em 0; }
+.lessons-panel { text-align: left; margin: 1rem auto; max-width: 900px; padding: 1rem 1.2rem; border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.lessons-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .7rem; }
+.lessons-head h4 { display: inline-flex; align-items: center; gap: .45rem; font-size: 1rem; color: var(--good); margin: 0; }
+.lessons-head h4 svg { width: 16px; height: 16px; }
+.harden-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; }
+.harden-card { display: flex; flex-direction: column; gap: .45rem; padding: .85rem .95rem; border-radius: 11px; background: rgba(4, 15, 10, .75); border: 1px solid var(--line2); text-align: left; }
+.hc-top { display: flex; align-items: center; gap: .6rem; }
+.hc-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--good) 16%, #05110a); border: 1px solid color-mix(in srgb, var(--good) 55%, transparent); color: var(--good); }
+.hc-ic svg { width: 17px; height: 17px; }
+.hc-title { display: flex; flex-direction: column; min-width: 0; }
+.hc-title strong { font-family: var(--font-display); font-size: 1rem; color: #fff; line-height: 1.15; }
+.hc-target { font-size: .76rem; color: var(--ink2); }
+.hc-reason { margin: 0; font-size: .82rem; color: #b8ffd2; line-height: 1.3; }
+.hc-fx { font-size: .8rem; color: var(--ink2); line-height: 1.3; margin-bottom: .25rem; }
+.hc-targets { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; }
+.harden-card .btn { align-self: flex-start; margin-top: auto; }
+.lessons-done { margin: .2rem 0 0; font-size: .88rem; }
 
 /* shop / rest / event */
 .shop { max-width: 1200px; margin: 0 auto; width: 100%; } .shop .goods { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin: 1rem 0; } .good { display: flex; flex-direction: column; align-items: center; gap: .5rem; } .good .card { cursor: pointer; } .price { font-family: var(--font-num); font-size: 1.5rem; color: #ffd23d; } .price.no { color: #ff5470; } .good.sold { opacity: .25; pointer-events: none; }
 .relic-card { width: 170px; padding: .8rem; text-align: center; border-radius: 14px; background: var(--panel2); border: 2px solid rgba(255, 210, 61, .5); cursor: pointer; } .relic-card:hover { transform: translateY(-5px); border-color: #ffd23d; box-shadow: 0 0 22px rgba(255, 210, 61, .35); } .relic-card .ic { width: 52px; height: 52px; margin: 0 auto .4rem; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 210, 61, .12); color: #ffd23d; border: 1px solid #ffd23d; } .relic-card .ic svg { width: 30px; height: 30px; } .relic-card h4 { font-size: .98rem; } .relic-card p { font-size: .76rem; color: var(--ink2); }
 .rest-opts { display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; margin: 1.5rem 0; } .rest-opt { width: 230px; padding: 1.2rem; border-radius: 16px; background: var(--panel2); border: 2px solid var(--line); text-align: center; } .rest-opt:hover:not([disabled]) { border-color: var(--good); transform: translateY(-4px); } .rest-opt svg { width: 44px; height: 44px; color: var(--good); }
-.deck-pick { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; max-height: 60vh; overflow: auto; padding: .8rem; } .deck-pick .card { cursor: pointer; --card-w: 128px; --card-h: 184px; font-size: 10.5px; }
+.deck-pick { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; max-height: 60vh; overflow: auto; padding: .8rem; } .deck-pick .card { cursor: pointer; --card-w: 136px; --card-h: 204px; font-size: 10.5px; } .deck-pick .card .card-art { height: 48px; } .deck-pick .card .card-art svg.big { width: 38px; height: 38px; }
 .event { max-width: 760px; margin: 2rem auto; padding: 1.6rem; text-align: center; } .event h2 { font-size: 2rem; } .event .choices { display: flex; flex-direction: column; gap: .7rem; margin: 1.2rem 0; } .event .choices .btn { text-transform: none; letter-spacing: .02em; text-align: left; justify-content: flex-start; font-family: var(--font-ui); font-size: .98rem; }
 .fx-list { font-size: .72rem; color: var(--ink2); margin-left: auto; font-family: var(--font-mono); }
 

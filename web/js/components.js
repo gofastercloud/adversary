@@ -1,4 +1,4 @@
-import { html, Icon, tip, cx, Refs, hash01 } from './ui.js';
+import { html, Icon, tip, cx, Refs, hash01, store } from './ui.js';
 import { Decrypt } from './term.js';
 import { describeCard, strideName } from '../../engine/describe.js';
 import { scaleCard, wardMap } from '../../engine/battle.js';
@@ -11,14 +11,15 @@ const CARDICON = (content, def) => {
 };
 export const CARD_ICONS = {
   'x.patch': 'wrench', 'x.segment': 'fence', 'x.edr': 'cctv', 'x.waf': 'shield-alert', 'x.training': 'graduation-cap', 'x.threathunt': 'scan-search', 'x.tabletop': 'clipboard-check', 'x.purple': 'swords', 'x.soar': 'workflow', 'x.zerotrust': 'shield-ban', 'x.e8': 'award', 'x.assume': 'door-open', 'x.insurance': 'umbrella-off', 'status.techdebt': 'receipt',
-  'a.mfa-numbermatch': 'hash', 'a.fido2': 'fingerprint', 'a.cond-access': 'sliders-horizontal', 'a.credguard': 'lock-keyhole', 'a.pam-jit': 'timer', 'a.tiering': 'layers', 'a.tls13': 'lock', 'a.kms': 'key-round', 'a.pqc': 'atom', 'a.allowlist': 'package-check', 'a.slsa': 'package', 'a.secureboot': 'power', 'a.cdn': 'globe', 'a.autoscale': 'gauge', 'a.worm-logs': 'file-lock', 'a.edr-telemetry': 'activity', 'a.sigma': 'regex', 'a.hunt': 'telescope', 'a.ueba': 'brain', 'a.honeytoken': 'bug', 'a.immutable-backup': 'database-backup', 'a.airgap': 'unplug'
+  'a.mfa-numbermatch': 'shield-check', 'a.fido2': 'fingerprint', 'a.cond-access': 'sliders-horizontal', 'a.credguard': 'lock-keyhole', 'a.pam-jit': 'timer', 'a.tiering': 'layers', 'a.tls13': 'lock', 'a.kms': 'key-round', 'a.pqc': 'atom', 'a.allowlist': 'package-check', 'a.slsa': 'package', 'a.secureboot': 'power', 'a.cdn': 'globe', 'a.autoscale': 'gauge', 'a.worm-logs': 'file-lock', 'a.edr-telemetry': 'activity', 'a.sigma': 'regex', 'a.hunt': 'telescope', 'a.ueba': 'brain', 'a.honeytoken': 'bug', 'a.immutable-backup': 'database-backup', 'a.airgap': 'unplug'
 };
 const CELL_ICON = { 'protect.spoofing': 'fingerprint', 'protect.tampering': 'badge-check', 'protect.repudiation': 'file-lock', 'protect.disclosure': 'lock', 'protect.dos': 'gauge', 'protect.elevation': 'key-round', 'detect.spoofing': 'scan-face', 'detect.tampering': 'file-search', 'detect.repudiation': 'activity', 'detect.disclosure': 'eye-off', 'detect.dos': 'radar', 'detect.elevation': 'trending-up', 'respond.spoofing': 'user-x', 'respond.tampering': 'fence', 'respond.repudiation': 'microscope', 'respond.disclosure': 'megaphone', 'respond.dos': 'waves', 'respond.elevation': 'ban', 'recover.spoofing': 'id-card', 'recover.tampering': 'copy-plus', 'recover.repudiation': 'clipboard-check', 'recover.disclosure': 'key-round', 'recover.dos': 'database-backup', 'recover.elevation': 'castle', 'govern.spoofing': 'id-card', 'govern.tampering': 'gavel', 'govern.repudiation': 'scroll-text', 'govern.disclosure': 'file-lock', 'govern.dos': 'hourglass', 'govern.elevation': 'scale', 'identify.spoofing': 'users', 'identify.tampering': 'package', 'identify.repudiation': 'file-search', 'identify.disclosure': 'workflow', 'identify.dos': 'route', 'identify.elevation': 'map' };
 export const cardIcon = (def) => CARD_ICONS[def.id] || CELL_ICON[def.cell] || 'shield';
 
-export function Card({ content, def, ml = 1, cost, discounted, cls, style, onClick, onContext, selected, playable, unaffordable, back, i, tiltOn = true, children, tipOff, extra, iid, onEnter, onLeaveCb }) {
+export function Card({ content, def, ml = 1, mods, cost, discounted, cls, style, onClick, onContext, selected, playable, unaffordable, back, i, tiltOn = true, children, tipOff, extra, iid, onEnter, onLeaveCb }) {
   if (back) return html`<div class=${cx('card back', cls)} style=${style}><div class="card-in"></div></div>`;
   const d = def; const e = scaleCard(d, ml);
+  const resolvedMods = mods ?? (iid ? store.get()?.run?.battle?.cards?.[iid]?.mods : null) ?? [];
   const lines = describeCard(content, d, ml);
   const c = cost ?? e.cost;
   const onMove = tiltOn ? (ev) => { const r = ev.currentTarget.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height; const el = ev.currentTarget; el.style.setProperty('--ry', (x - .5) * 16 + 'deg'); el.style.setProperty('--rx', (.5 - y) * 14 + 'deg'); el.style.setProperty('--mx', x); el.style.setProperty('--my', y); el.style.setProperty('--fa', x * 180 + y * 90); } : null;
@@ -26,6 +27,7 @@ export function Card({ content, def, ml = 1, cost, discounted, cls, style, onCli
   const onLeave2 = (ev) => { onLeave?.(ev); onLeaveCb?.(ev); };
   const typeLbl = { control: 'Control', action: 'Action', policy: 'Policy', augment: 'Augment', status: 'Status' }[d.type];
   const fnName = content.fns.find(f => f.id === d.fn)?.name, propName = content.props.find(p => p.id === d.prop);
+  const showSockets = d.type === 'control' && (!!d.cell || resolvedMods.length > 0);
   return html`<div class=${cx('card', 'fn-' + d.fn, 'st-' + d.stride, 'rar-' + d.rarity, d.type === 'status' && 'status', playable && 'playable', selected && 'selected', unaffordable && 'unaffordable', cls)} style=${{ ...(style || {}), '--i': i }} onClick=${onClick} onContextMenu=${onContext} onMouseMove=${onMove} onMouseEnter=${onEnter} onMouseLeave=${onLeave2} data-card=${d.id} data-fn=${d.fn} data-ml=${ml} data-iid=${iid}>
     <div class="card-in">
       <div class=${cx('cost', c === 0 && 'zero', discounted && 'disc')}>${d.type === 'status' ? '–' : c}</div>
@@ -34,14 +36,21 @@ export function Card({ content, def, ml = 1, cost, discounted, cls, style, onCli
       <div class="card-name">${d.name}</div>
       <div class="card-type">${typeLbl} · ${fnName} × ${propName?.name}</div>
       <div class="card-text">${lines.map(l => html`<p class=${'k-' + l.k}>${l.t}</p>`)}</div>
+      ${showSockets && html`<div class="card-mods" aria-label="Hardening mod sockets">${[0, 1].map(idx => {
+        const modId = resolvedMods[idx];
+        const modDef = modId ? content.cards[modId] : null;
+        return modDef
+          ? html`<span class="mod-sock filled" title=${`${modDef.name}: ${modDef.desc}`}><${Icon} n=${cardIcon(modDef)}/><span class="mod-nm">${modDef.name}</span></span>`
+          : html`<span class="mod-sock open" title="Open hardening socket"><span class="mod-dot" aria-hidden="true"/><span class="mod-nm">Open</span></span>`;
+      })}</div>`}
       <div class="card-foot"><span>${(d.pack || 'core')}</span><span class="gem"/></div>
       <div class="foil"/><div class="shine"/>
       ${children}
     </div></div>`;
 }
 
-export function CardTip({ content, def, ml = 1 }) {
-  return html`<div style="width:300px"><h4>${def.name} <small class="dim">ML${ml}</small></h4><div class="dim" style="font-size:.78rem">${def.type} · ${content.fns.find(f => f.id === def.fn)?.name} × ${strideName(def.stride)} (${content.props.find(p => p.id === def.prop)?.stride})</div><p style="margin:.5em 0">${def.lesson || def.desc}</p>${describeCard(content, def, ml).map(l => html`<div class=${'k-' + l.k} style="font-size:.8rem">• ${l.t}</div>`)}<div class="refs"><${Refs} list=${def.refs}/></div></div>`;
+export function CardTip({ content, def, ml = 1, mods = [] }) {
+  return html`<div style="width:300px"><h4>${def.name} <small class="dim">ML${ml}</small></h4><div class="dim" style="font-size:.78rem">${def.type} · ${content.fns.find(f => f.id === def.fn)?.name} × ${strideName(def.stride)} (${content.props.find(p => p.id === def.prop)?.stride})</div><p style="margin:.5em 0">${def.lesson || def.desc}</p>${describeCard(content, def, ml).map(l => html`<div class=${'k-' + l.k} style="font-size:.8rem">• ${l.t}</div>`)}${mods.length > 0 && html`<div class="tip-mods"><b>Hardening mods (${mods.length}/2)</b>${mods.map(id => { const m = content.cards[id]; return m ? html`<div class="k-counter" style="font-size:.78rem">+ ${m.name}: ${describeCard(content, m, 1).filter(l => l.k !== 'note').map(l => l.t).join('; ')}</div>` : null; })}</div>`}<div class="refs"><${Refs} list=${def.refs}/></div></div>`;
 }
 
 export const FNCOL = { govern: 'var(--fn-govern)', identify: 'var(--fn-identify)', protect: 'var(--fn-protect)', detect: 'var(--fn-detect)', respond: 'var(--fn-respond)', recover: 'var(--fn-recover)' };

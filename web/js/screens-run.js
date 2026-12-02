@@ -4,7 +4,7 @@ import { Card, CardTip, FNCOL, cardIcon } from './components.js';
 import { loadDossier } from './loader.js';
 import { NODE_LABEL, wbQuestion } from '../../engine/run.js';
 import { compileDeck } from '../../engine/tactics.js';
-import { strideName } from '../../engine/describe.js';
+import { describeCard, strideName } from '../../engine/describe.js';
 import { sfx } from './audio.js';
 import { Typed, Decrypt, Count, Art } from './term.js';
 import { burst, confetti, banner, floater } from './fx.js';
@@ -30,7 +30,7 @@ export function RunHeader({ onDeck }) {
 export function DeckModal({ onClose, pick, title, filter }) {
   const { run, content } = useStore();
   const cards = run.deck.filter(c => !filter || filter(c)).slice().sort((a, b) => content.cards[a.id].fn.localeCompare(content.cards[b.id].fn) || content.cards[a.id].name.localeCompare(content.cards[b.id].name));
-  return html`<${Modal} onClose=${onClose} wide=${true}><h2>${title || 'Your deck'} <span class="dim" style="font-size:1rem">${cards.length} cards</span></h2><div class="deck-pick">${cards.map(c => html`<${Card} content=${content} def=${content.cards[c.id]} ml=${c.ml} onClick=${pick ? () => pick(c) : null} tiltOn=${true}/>`)}</div><//>`;
+  return html`<${Modal} onClose=${onClose} wide=${true}><h2>${title || 'Your deck'} <span class="dim" style="font-size:1rem">${cards.length} cards</span></h2><div class="deck-pick">${cards.map(c => html`<${Card} content=${content} def=${content.cards[c.id]} ml=${c.ml} mods=${c.mods || []} onClick=${pick ? () => pick(c) : null} tiltOn=${true}/>`)}</div><//>`;
 }
 
 function CounterBossBadge({ content, cardId, bossIntel }) {
@@ -50,6 +50,7 @@ export function MapScreen() {
       const d = content.cards[c.id];
       for (const m of d?.mit || []) s.add(m);
       for (const m of d?.aug?.mit || []) s.add(m);
+      for (const modId of c.mods || []) for (const m of content.cards[modId]?.aug?.mit || []) s.add(m);
     }
     return s;
   }, [run.deck, content]);
@@ -79,7 +80,7 @@ export function Briefing() {
   const { run, content, profile } = useStore(); const br = run.briefing; const advData = content.adversaries[br.adv]; const meta = content.adversaryMeta[br.adv] || {};
   const [doss, setDoss] = useState(null);
   useEffect(() => { loadDossier(br.adv).then(setDoss); }, [br.adv]);
-  const deckMit = useMemo(() => { const s = new Set(); for (const c of run.deck) { const d = content.cards[c.id]; for (const m of d.mit || []) s.add(m); for (const m of d.aug?.mit || []) s.add(m); } return s; }, [run.deck]);
+  const deckMit = useMemo(() => { const s = new Set(); for (const c of run.deck) { const d = content.cards[c.id]; for (const m of d.mit || []) s.add(m); for (const m of d.aug?.mit || []) s.add(m); for (const modId of c.mods || []) for (const m of content.cards[modId]?.aug?.mit || []) s.add(m); } return s; }, [run.deck]);
   const mitFreq = useMemo(() => { const f = {}; for (const t of advData.techs) for (const m of t.m || []) f[m] = (f[m] || 0) + 1; return Object.entries(f).sort((a, b) => b[1] - a[1]).slice(0, 10); }, [br.adv]);
   const deck = useMemo(() => compileDeck(advData, { tier: br.tier, assessed: meta.assessed || [], techTable: content.techs }), [br.adv]);
   const tacs = ['initial-access', 'execution', 'persistence', 'privilege-escalation', 'stealth', 'defense-impairment', 'credential-access', 'discovery', 'lateral-movement', 'collection', 'command-and-control', 'exfiltration', 'impact', 'inhibit-response-function', 'impair-process-control'];
@@ -103,16 +104,40 @@ export function Briefing() {
 export function RewardScreen() {
   const { run, content, runTechs } = useStore(); const rw = run.reward; const b = run.battle;
   const [deck, setDeck] = useState(false);
+  const [appliedMod, setAppliedMod] = useState(null);
   const bossIntel = useMemo(() => actBossIntel(content, run.act), [content, run.act]);
   const played = useMemo(() => [...new Set(b.adv.played)], []);
   const advData = content.adversaries[rw.adv];
   const lines = [['Contained ' + (rw.how === 'evicted' ? '(evicted)' : '(survived)'), '+$' + (rw.money - rw.fast - rw.noDamage)], rw.fast ? ['Early eviction bonus', '+$' + rw.fast] : null, rw.noDamage ? ['Flawless defence', '+$' + rw.noDamage] : null].filter(Boolean);
   useEffect(() => { sfx.coin(); }, []);
   const takeCard = (id) => { sfx.buy(); burst(innerWidth / 2, innerHeight / 2, { colors: ['#ffd23d', '#fff'], n: 40 }); app.act({ type: 'TAKE_CARD', id }); };
+  const applyMod = (index) => {
+    const offer = rw.mods[index];
+    const r = app.act({ type: 'APPLY_MOD', index });
+    if (r?.ok) { sfx.buy(); burst(innerWidth / 2, innerHeight / 2, { colors: ['#4ade80', '#fff'], n: 40 }); setAppliedMod(offer); }
+  };
+  const mods = rw.mods || [];
   return html`<div class="screen"><div class="reward panel glow rise"><h1 class="glowtext" style="color:var(--good)"><${Decrypt} text=${rw.type === 'boss' ? 'Apex adversary defeated' : 'Victory'} ms=${800}/></h1>
     <div class="tally">${lines.map(([a, c], i) => html`<div style=${`--i:${i}`}><span>${a}</span><${Count} to=${+String(c).replace(/\D/g, '')} prefix="+$" delay=${i * 140}/></div>`)}<div class="tot" style=${`--i:${lines.length}`}><span>Total budget</span><${Count} to=${rw.money} prefix="+$" delay=${lines.length * 140} ms=${1000}/></div></div>
     ${rw.debt > 0 && html`<p class="chip warn" style="white-space:normal">⚠ ${rw.debt} quantum debt applied: data stolen without post-quantum protection will be readable later.</p>`}
     <div class="debrief panel"><h4><${Icon} n="book-open"/> Debrief — what ${advData.name} actually did</h4><ul>${played.slice(0, 8).map(tid => { const t = content.techs[tid]; const mits = (t?.m || []).slice(0, 4); return html`<li><b>${tid}</b> ${t?.n} <${RefLink} r=${'attack:' + tid} label="↗"/> <span class="dimmer">mitigations:</span> ${mits.map(m => html`<a class="chip" style="font-size:.68rem" href=${`https://attack.mitre.org/mitigations/${m}/`} target="_blank" rel="noopener noreferrer">${m} ${content.mits[m]?.n}</a>`)}</li>`; })}${!played.length && html`<li class="dimmer">The adversary never got a move in.</li>`}</ul><p class="dimmer" style="font-size:.78rem;margin-top:.6rem">Source: MITRE ATT&CK ${advData.id}. Open the dossier from the Codex for procedure examples and primary-source advisories.</p></div>
+    ${mods.length > 0 && html`<section class="lessons-panel panel" aria-label="Post-Incident Lesson Learned">
+      <div class="lessons-head"><h4><${Icon} n="wrench"/> Post-Incident Lesson Learned</h4><span class="dim">Permanently socket one Hardening Mod onto a Control in your deck — active every time it is deployed.</span></div>
+      ${!rw.modTaken ? html`<div class="harden-offers">${mods.map((m, i) => {
+        const augDef = content.cards[m.augId];
+        const targetCtrl = run.deck.find(c => c.iid === m.targetIid);
+        const ctrlDef = content.cards[m.targetCardId];
+        const fxLines = describeCard(content, augDef, 1).filter(l => l.k !== 'note');
+        const curMods = targetCtrl?.mods || [];
+        return html`<div class="harden-card">
+          <div class="hc-top"><span class="hc-ic"><${Icon} n=${cardIcon(augDef)}/></span><div class="hc-title"><strong>${augDef.name}</strong><span class="hc-target">→ ${ctrlDef.name} (${curMods.length}/2 sockets)</span></div></div>
+          <p class="hc-reason">${m.reason}</p>
+          <div class="hc-fx">${fxLines.map(l => html`<div class=${'k-' + l.k}>• ${l.t}</div>`)}</div>
+          <button type="button" class="btn good small" onClick=${() => applyMod(i)}><${Icon} n="wrench"/>Forge onto ${ctrlDef.name}</button>
+        </div>`;
+      })}</div><div class="row" style="justify-content:center;margin-top:.6rem"><button type="button" class="btn ghost small" onClick=${() => app.act({ type: 'SKIP_MOD' })}>Skip hardening</button></div>`
+      : html`<p class="lessons-done">${appliedMod ? html`<span class="good">✓ Hardened ${content.cards[appliedMod.targetCardId]?.name} with ${content.cards[appliedMod.augId]?.name}.</span>` : html`<span class="dim">Post-incident hardening skipped.</span>`}</p>`}
+    </section>`}
     ${!run.reward.cardTaken ? html`<h3>Choose a control to add to your deck</h3><div class="cards">${rw.cards.map((id, i) => html`<div class="reward-card"><${Card} content=${content} def=${content.cards[id]} cls="flip" i=${i} onClick=${() => takeCard(id)}/><${CounterBossBadge} content=${content} cardId=${id} bossIntel=${bossIntel}/></div>`)}</div><div class="row" style="justify-content:center"><button class="btn ghost" onClick=${() => app.act({ type: 'SKIP_CARD' })}>Skip (keep the deck lean)</button></div>` : null}
     ${run.reward.cardTaken && rw.relics.length && !rw.relicTaken ? html`<h3>Choose a relic</h3><div class="row wrap" style="justify-content:center;gap:1rem">${rw.relics.map(id => { const r = content.relics[id]; return html`<div class="relic-card" onClick=${() => { sfx.buy(); app.act({ type: 'TAKE_RELIC', id }); }}><div class="ic"><${Icon} n=${r.icon}/></div><h4>${r.name}</h4><p>${r.desc}</p><p class="dimmer" style="font-size:.7rem">${r.rarity}</p></div>`; })}</div><div class="row" style="justify-content:center;margin-top:1rem"><button class="btn ghost" onClick=${() => app.act({ type: 'SKIP_RELIC' })}>Skip</button></div>` : null}
     ${run.reward.cardTaken && (!rw.relics.length || rw.relicTaken) && html`<div class="row" style="justify-content:center;margin-top:1.2rem"><button class="btn good big" onClick=${() => app.act({ type: 'DONE_REWARD' })}>Continue <${Icon} n="chevron-right"/></button></div>`}
@@ -133,12 +158,30 @@ export function ShopScreen() {
 export function RestScreen() {
   const { run, content } = useStore(); const [mode, setMode] = useState(null);
   const done = run.rest.done;
+  const mods = run.rest.mods || [];
+  const fitsCtrl = (augDef, c) => {
+    const d = content.cards[c.id];
+    if (!d || d.type !== 'control' || !d.cell) return false;
+    if ((c.mods || []).length >= 2 || (c.mods || []).includes(augDef.id)) return false;
+    return (augDef.base || []).some(b => b === d.cell || (b.endsWith('.*') && d.cell.startsWith(b.slice(0, -1))));
+  };
   return html`<div class="screen"><${RunHeader} onDeck=${() => {}}/><h2 class="center" style="margin-top:1rem">Rest & Training</h2><p class="center dim">Resilience ${run.res.cur}/${run.res.max}. Choose one.</p>
     <div class="rest-opts"><button class="rest-opt" disabled=${done} onClick=${() => { sfx.coin(); app.act({ type: 'REST', choice: 'heal' }); }}><${Icon} n="heart-pulse"/><h3>Recover</h3><p class="dim">Restore ${Math.ceil(run.res.max * .3)} Resilience.</p></button>
       <button class="rest-opt" disabled=${done} onClick=${() => setMode('upgrade')}><${Icon} n="trending-up"/><h3>Maturity uplift</h3><p class="dim">Raise one card a maturity level (ML1→ML3): stronger numbers, and at ML3 it costs 1 less.</p></button>
+      <button class="rest-opt" disabled=${done || !mods.length} onClick=${() => setMode('harden')}><${Icon} n="wrench"/><h3>Harden Control</h3><p class="dim">${mods.length ? 'Forge a permanent Hardening Mod into an open Control socket.' : 'All compatible Controls already have 2 mods.'}</p></button>
       <button class="rest-opt" disabled=${done} onClick=${() => setMode('remove')}><${Icon} n="trash-2"/><h3>Decommission</h3><p class="dim">Permanently remove a card to thin your deck.</p></button></div>
     ${done && html`<div class="row" style="justify-content:center"><button class="btn primary big" onClick=${() => app.act({ type: 'LEAVE' })}>Continue</button></div>`}
-    ${mode && html`<${DeckModal} title=${mode === 'upgrade' ? 'Uplift which card?' : 'Remove which card?'} filter=${c => mode === 'remove' || (c.ml < 3 && content.cards[c.id].type !== 'status')} onClose=${() => setMode(null)} pick=${(c) => { setMode(null); sfx.buy(); burst(innerWidth / 2, innerHeight / 2, { colors: ['#4ade80', '#fff'], n: 40 }); app.act({ type: 'REST', choice: mode, iid: c.iid }); }}/>`}</div>`;
+    ${mode === 'harden' && html`<${Modal} onClose=${() => setMode(null)} wide=${true}><h2>Forge a Hardening Mod</h2><p class="dim" style="margin:.2rem 0 .9rem">Select a permanent Hardening Mod and the compatible Control in your deck to socket it onto.</p><div class="harden-offers">${mods.map(m => {
+      const augDef = content.cards[m.augId];
+      const fxLines = describeCard(content, augDef, 1).filter(l => l.k !== 'note');
+      const eligibleCtrls = run.deck.filter(c => fitsCtrl(augDef, c)).sort((a, b) => (a.iid === m.targetIid ? -1 : b.iid === m.targetIid ? 1 : 0));
+      return html`<div class="harden-card">
+        <div class="hc-top"><span class="hc-ic"><${Icon} n=${cardIcon(augDef)}/></span><div class="hc-title"><strong>${augDef.name}</strong><span class="hc-target">${augDef.rarity} augment</span></div></div>
+        <div class="hc-fx">${fxLines.map(l => html`<div class=${'k-' + l.k}>• ${l.t}</div>`)}</div>
+        <div class="hc-targets">${eligibleCtrls.map((c, ci) => { const cd = content.cards[c.id]; return html`<button type="button" class=${cx('btn small', ci === 0 ? 'good' : 'ghost')} onClick=${() => { setMode(null); sfx.buy(); burst(innerWidth / 2, innerHeight / 2, { colors: ['#4ade80', '#fff'], n: 40 }); app.act({ type: 'REST', choice: 'harden', iid: c.iid, augId: m.augId }); }}><${Icon} n="wrench"/>${cd.name} (${(c.mods || []).length}/2)</button>`; })}</div>
+      </div>`;
+    })}</div><//>`}
+    ${(mode === 'upgrade' || mode === 'remove') && html`<${DeckModal} title=${mode === 'upgrade' ? 'Uplift which card?' : 'Remove which card?'} filter=${c => mode === 'remove' || (c.ml < 3 && content.cards[c.id].type !== 'status')} onClose=${() => setMode(null)} pick=${(c) => { setMode(null); sfx.buy(); burst(innerWidth / 2, innerHeight / 2, { colors: ['#4ade80', '#fff'], n: 40 }); app.act({ type: 'REST', choice: mode, iid: c.iid }); }}/>`}</div>`;
 }
 
 export function EventScreen() {

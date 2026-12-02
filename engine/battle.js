@@ -74,7 +74,7 @@ export function newBattle(content, o) {
   const src = content.assets?.length ? content.assets : DEFAULT_ASSETS;
   for (const a of src) b.assets.push({ id: a.id, name: a.name, kind: a.kind, zone: a.zone, icon: a.icon, desc: a.desc, max: a.hp, hp: a.hp, jewel: !!a.jewel, exposed: !!a.exposed, adjacent: a.adjacent.slice(), slots: bt.assetSlots, isolated: false, down: false, staged: false, mapped: false, blocked: false, baseWard: 0, shield: 0, shieldUsed: false, canaryUsed: false });
   // player deck
-  for (const c of o.deck) b.cards[c.iid] = { id: c.id, ml: c.ml || 1 };
+  for (const c of o.deck) b.cards[c.iid] = { id: c.id, ml: c.ml || 1, ...(c.mods?.length ? { mods: [...c.mods] } : {}) };
   b.draw = shuffle(b.rng, seed, 'deck', o.deck.map(c => c.iid));
   if (o.drawOrder) b.draw = [...o.drawOrder, ...b.draw.filter(i => !o.drawOrder.includes(i))];
   // adversary deck
@@ -420,7 +420,8 @@ export function playCard(content, b, iid, target = {}) {
   const card = content.cards[b.cards[iid].id];
 
   if (e.type === 'control') {
-    const k = { kid: 'k' + b.nid.k++, iid, card: card.id, ml: mlOf(b, iid), asset: target.asset, augs: [], disabledBy: null, aegisUsed: !!b.flags.brokenBackups && !!scaleCard(card, 1).aegis };
+    const mods = (b.cards[iid]?.mods || []).slice(0, 2);
+    const k = { kid: 'k' + b.nid.k++, iid, card: card.id, ml: mlOf(b, iid), asset: target.asset, augs: mods.map(modId => ({ card: modId, ml: 1, perm: true })), disabledBy: null, aegisUsed: !!b.flags.brokenBackups && !!scaleCard(card, 1).aegis };
     b.controls.push(k); b.board.push(iid);
     ev(b, { t: 'deploy', kid: k.kid, asset: k.asset, card: card.id });
     b.stats.deploys++;

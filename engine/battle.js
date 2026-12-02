@@ -61,7 +61,7 @@ export function newBattle(content, o) {
     v: 2, seed, rng: {}, round: 0, phase: 'defender', over: false, result: null,
     res: { cur: o.resilience.cur, max: o.resilience.max }, expo: { cur: 0, max: tier.exposureMax + (((content.adversaryMeta[o.adversary.id] || {}).balance || {}).exposure || 0) },
     energy: { cur: 0, max: bt.energy }, energyNext: 0,
-    cards: {}, draw: [], hand: [], discard: [], board: [],
+    cards: {}, draw: [], hand: [], discard: [], board: [], retainIid: null,
     assets: [], controls: [], footholds: [], ghosts: [], policies: [],
     relics: o.relics || [], flags: { ...(o.flags || {}) }, intel: 0, powerUsed: false, discountUsed: false, policyFree: false, soarUsed: false, soarCascade: false, soarCascadeUsed: false, triadUsed: {}, immutableUsed: false, exfilShield: 0, resLostRound: 0, revived: false,
     nid: { f: 1, k: 1, a: 0 }, moneyDelta: 0,
@@ -416,6 +416,7 @@ export function playCard(content, b, iid, target = {}) {
     if (target.fid) { const f = foot(b, target.fid); if (f) stripPersistence(f); }
   }
   b.hand.splice(idx, 1);
+  if (b.retainIid === iid) b.retainIid = null;
   const card = content.cards[b.cards[iid].id];
 
   if (e.type === 'control') {
@@ -514,7 +515,8 @@ function startRound(content, b) {
     if (st.flags.has('regen1')) { const A = asset(b, k.asset); if (!A.down && A.hp < A.max) { A.hp++; ev(b, { t: 'heal', asset: A.id, n: 1 }); } }
   }
   // draw
-  drawCards(content, b, (b.handSize ?? content.tuning.battle.handSize) + relicPassive(content, b, 'draw'));
+  const targetHandSize = (b.handSize ?? content.tuning.battle.handSize) + relicPassive(content, b, 'draw');
+  drawCards(content, b, Math.max(0, targetHandSize - b.hand.length));
   // detection
   monitorsStart(content, b);
   const au = auras(content, b);
@@ -525,11 +527,29 @@ function startRound(content, b) {
   checkEnd(content, b);
 }
 
+export function retainCard(content, b, iid = null) {
+  assertDefender(b);
+  if (iid == null) {
+    b.retainIid = null;
+    ev(b, { t: 'retain', iid: null });
+    return;
+  }
+  if (!b.hand.includes(iid)) bad('card not in hand');
+  const e = effCard(content, b, iid);
+  if (e.unplayable || e.type === 'status') bad('That card cannot be retained.');
+  b.retainIid = b.retainIid === iid ? null : iid;
+  ev(b, { t: 'retain', iid: b.retainIid });
+}
+
 export function endTurn(content, b) {
   assertDefender(b);
-  // discard hand (status cards too)
-  for (const iid of b.hand) b.discard.push(iid);
-  b.hand = [];
+  // discard hand (status cards too), preserving up to 1 retained card
+  const kept = b.retainIid && b.hand.includes(b.retainIid) ? b.retainIid : null;
+  for (const iid of b.hand) {
+    if (iid !== kept) b.discard.push(iid);
+  }
+  b.hand = kept ? [kept] : [];
+  b.retainIid = null;
   b.phase = 'adversary';
   ev(b, { t: 'end_turn' });
   adversaryTurn(content, b);
@@ -942,6 +962,7 @@ export function battleAction(content, b, a) {
   b.events = [];
   switch (a.type) {
     case 'PLAY': playCard(content, b, a.iid, a.target || {}); break;
+    case 'RETAIN': retainCard(content, b, a.iid ?? null); break;
     case 'POWER': usePower(content, b, a.target || {}); break;
     case 'END_TURN': endTurn(content, b); break;
     case 'DECIDE': decide(content, b, a.choice); break;
@@ -959,7 +980,13 @@ export function intentView(content, b) {
   const lvl = Math.min(3, b.intel);
   const v = { level: lvl, tactic: c.tactic, kind: c.kind };
   if (lvl >= 1) { v.tech = c.id; v.name = c.name; v.origin = c.goalCard ? 'goal' : c.baseline ? 'baseline' : c.assessed ? 'assessed' : 'signature'; }
-  if (lvl >= 2) { v.asset = I.asset || (I.fid ? foot(b, I.fid)?.asset : null); }
+  if (lvl >= 2) {
+    v.asset = I.asset || (I.fid ? foot(b, I.fid)?.asset : null);
+    if (c.kind === 'spread' && I.fid) {
+      const src = foot(b, I.fid)?.asset || null;
+      if (src && src !== v.asset) v.from = src;
+    }
+  }
   if (lvl >= 3) { v.stride = c.stride; v.power = c.power; v.cost = c.cost; }
   return v;
 }

@@ -9,7 +9,7 @@ import { burst, glyphBurst, ripple, glitchScreen, flyClone, accessBanner, bossEn
 import { flashBg } from './bg.js';
 import { tutAllows, tutAllowsEnd } from './docs.js';
 import { Count, Decrypt } from './term.js';
-import { intentWard } from './intent-ward.js';
+import { intentWardSummary } from './intent-ward.js';
 
 const TACTIC_ICON = { 'reconnaissance': 'search', 'resource-development': 'package', 'initial-access': 'door-open', 'execution': 'terminal', 'persistence': 'anchor', 'privilege-escalation': 'trending-up', 'stealth': 'ghost', 'defense-evasion': 'ghost', 'defense-impairment': 'shield-off', 'credential-access': 'key-round', 'discovery': 'radar', 'lateral-movement': 'route', 'collection': 'archive', 'command-and-control': 'radio-tower', 'exfiltration': 'upload', 'impact': 'bomb', 'inhibit-response-function': 'siren', 'impair-process-control': 'factory' };
 const tname = (content, t) => content.tactics[t]?.name || t;
@@ -67,7 +67,7 @@ export function BattleScreen() {
       const ir = inner.getBoundingClientRect(); const pos = {};
       inner.querySelectorAll('[data-asset]').forEach(el => { const r = el.getBoundingClientRect(); pos[el.dataset.asset] = { x: (r.left - ir.left + r.width / 2) / (ir.width / inner.offsetWidth), y: (r.top - ir.top + r.height / 2) / (ir.height / inner.offsetHeight) }; });
       const ls = []; const seen = new Set();
-      for (const a of b.assets) for (const n of a.adjacent) { const key = [a.id, n].sort().join('|'); if (seen.has(key) || !pos[a.id] || !pos[n]) continue; seen.add(key); ls.push({ a: pos[a.id], b: pos[n], k: key }); }
+      for (const a of b.assets) for (const n of a.adjacent) { const key = [a.id, n].sort().join('|'); if (seen.has(key) || !pos[a.id] || !pos[n]) continue; seen.add(key); ls.push({ a: pos[a.id], b: pos[n], aId: a.id, bId: n, k: key }); }
       setLinks(ls);
     };
     calc(); const ro = new ResizeObserver(calc); if (fieldRef.current) ro.observe(fieldRef.current); if (innerRef.current) ro.observe(innerRef.current); addEventListener('resize', calc);
@@ -125,6 +125,7 @@ export function BattleScreen() {
     logEvents(evs, r.run.battle);
     present(evs, b);
     if (r.run.battle.over) endOfBattle(r.run.battle);
+    else if (action.type === 'RETAIN') sfx.click();
     else if (action.type !== 'END_TURN') sfx.card();
   };
   // card flourishes: the played card flies to its target and dissolves; the hand is swept to the deck at end of turn
@@ -139,7 +140,11 @@ export function BattleScreen() {
   };
   const flyHandOut = () => {
     if (!motionOK()) return; const pile = document.querySelector('.pile .stack'); const to = pile ? centerOf(pile) : { x: 60, y: innerHeight - 100 };
-    document.querySelectorAll('.hand .card').forEach((el, i) => { flyClone(el, to, { ms: 380, scale: .22, rot: -14, delay: i * 45 }); el.style.visibility = 'hidden'; });
+    document.querySelectorAll('.hand .card').forEach((el, i) => {
+      if (b.retainIid && el.dataset.iid === b.retainIid) return;
+      flyClone(el, to, { ms: 380, scale: .22, rot: -14, delay: i * 45 });
+      el.style.visibility = 'hidden';
+    });
   };
   const endOfBattle = (nb) => {
     store.set({ holdBattle: true });
@@ -171,7 +176,10 @@ export function BattleScreen() {
   const playable = b.hand.filter(id => { const c = B.effCard(content, b, id); return !c.unplayable && c.type !== 'status' && B.cardCost(content, b, id) <= b.energy.cur && B.validTargets(content, b, id).length; });
   const noMoves = playable.length === 0;
   const intent = B.intentView(content, b);
-  const iward = intentWard(content, b, intent);   // S3: ward-vs-power chip, only on the tile the intent names
+  const threatSummary = intentWardSummary(content, b, intent);
+  const iward = threatSummary?.ward || null;   // S3 / Phase 2B: ward-vs-power diff chip on targeted asset
+  const hotEdge = threatSummary?.edgeKey || null;
+  const trajFrom = threatSummary?.trajectory?.from || null;
 
   // ── view
   const zones = []; for (const a of b.assets) { let z = zones.find(z => z.name === a.zone); if (!z) zones.push(z = { name: a.zone, assets: [] }); z.assets.push(a); }
@@ -228,7 +236,7 @@ export function BattleScreen() {
         <div class=${cx('intent', intent?.level < 1 && 'hidden-intent')}>
           <${Icon} n=${TACTIC_ICON[intent?.tactic] || 'circle-help'} cls="lg"/>
           <div><div class="iv">${intent ? (intent.level >= 1 ? `${intent.tech} ${intent.name}` : 'Next move hidden') : 'No move planned'}</div>
-          <small>${!intent ? '' : intent.level >= 1 ? `${tname(content, intent.tactic)}${intent.level >= 2 && intent.asset ? ' → ' + b.assets.find(a => a.id === intent.asset)?.name : ''}${intent.level >= 3 ? ` · ${intent.stride} · power ${intent.power}` : ''}${intent.origin === 'baseline' ? ' · baseline tradecraft' : intent.origin === 'signature' ? ' · signature' : intent.origin === 'assessed' ? ' · assessed intent' : ''}` : `Tactic: ${tname(content, intent.tactic)}. Identify cards and relics reveal the technique, then the target.`}</small></div>
+          <small>${!intent ? '' : intent.level >= 1 ? `${tname(content, intent.tactic)}${intent.asset ? (intent.from ? ' · ' + (b.assets.find(a => a.id === intent.from)?.name || intent.from) : '') + ' → ' + (b.assets.find(a => a.id === intent.asset)?.name || intent.asset) : ''}${intent.level >= 3 ? ` · ${intent.stride} · power ${intent.power}` : ''}${intent.origin === 'baseline' ? ' · baseline tradecraft' : intent.origin === 'signature' ? ' · signature' : intent.origin === 'assessed' ? ' · assessed intent' : ''}` : `Tactic: ${tname(content, intent.tactic)}. Identify cards and relics reveal the technique, then the target.`}</small></div>
           <span class="spacer"/><div class="fid" ...${tip('Intel level: how much of the adversary’s next move you can see. Identify cards, relics and Assume Breach raise it.')}>${[1, 2, 3].map(i => html`<i class=${i <= (intent?.level || 0) ? 'on' : ''}/>`)}</div></div>
       </div>
     </div>
@@ -237,8 +245,14 @@ export function BattleScreen() {
       <div class="field panel" ref=${fieldRef}>
         ${sel && html`<div class="target-banner">${power ? power.name : card.name}: ${tk === 'asset' ? 'choose an asset' : tk === 'foothold' ? 'choose a revealed foothold' : tk === 'control' ? 'choose a control to augment' : 'click the card again (or press Enter) to play'} <span class="kbd">Esc</span></div>`}
         <div class="field-inner" ref=${innerRef} style=${`transform:scale(${fit})`}>
-        <svg class="links">${links.map(l => html`<line x1=${l.a.x} y1=${l.a.y} x2=${l.b.x} y2=${l.b.y} class=${l.hot ? 'hot' : ''}/>`)}</svg>
-        ${zones.map(z => html`<div class=${cx('zone', z.assets.length > 3 && 'two')}><h5>${z.name}</h5>${z.assets.map(a => html`<${AssetTile} a=${a} b=${b} content=${content} showHints=${hint} hit=${hit[a.id] && Date.now() - hit[a.id] < 600} targetable=${tAssets.has(a.id) && tk === 'asset'} untargetable=${sel && tk === 'asset' && !tAssets.has(a.id)} intent=${intentAsset === a.id && intent?.level >= 2} iward=${iward && iward.asset === a.id ? iward : null} onClick=${() => confirm({ asset: a.id })} targetFids=${tk === 'foothold' ? tFids : null} onFh=${(f) => tk === 'foothold' && tFids.has(f.id) && confirm({ fid: f.id })}/>`)}</div>`)}
+        <svg class="links">${links.map(l => {
+          const isHot = !!hotEdge && l.k === hotEdge;
+          const flip = isHot && trajFrom && l.aId !== trajFrom;
+          const p1 = flip ? l.b : l.a;
+          const p2 = flip ? l.a : l.b;
+          return html`<line x1=${p1.x} y1=${p1.y} x2=${p2.x} y2=${p2.y} class=${isHot ? 'hot' : ''}/>`;
+        })}</svg>
+        ${zones.map(z => html`<div class=${cx('zone', z.assets.length > 3 && 'two')}><h5>${z.name}</h5>${z.assets.map(a => html`<${AssetTile} a=${a} b=${b} content=${content} showHints=${hint} hit=${hit[a.id] && Date.now() - hit[a.id] < 600} targetable=${tAssets.has(a.id) && tk === 'asset'} untargetable=${sel && tk === 'asset' && !tAssets.has(a.id)} intent=${intentAsset === a.id && intent?.level >= 1} iward=${iward && iward.asset === a.id ? iward : null} onClick=${() => confirm({ asset: a.id })} targetFids=${tk === 'foothold' ? tFids : null} onFh=${(f) => tk === 'foothold' && tFids.has(f.id) && confirm({ fid: f.id })}/>`)}</div>`)}
         </div>
         ${tk === 'control' && html`<div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:.5rem;z-index:30" class="panel"><span class="dim" style="padding:.4em .8em">Augment which control?</span>${b.controls.filter(k => tKids.has(k.kid)).map(k => html`<button class="btn small" onClick=${() => confirm({ kid: k.kid })}>${content.cards[k.card].name} @ ${b.assets.find(a => a.id === k.asset).name}</button>`)}${!tKids.size && html`<span class="bad" style="padding:.4em .8em">No compatible control deployed.</span>`}</div>`}
       </div>
@@ -270,7 +284,19 @@ export function BattleScreen() {
           </div>
         </div>
       </div>
-      <div class="hand" tabindex="0" role="group" aria-label="Your hand">${b.hand.map((id, i) => { const d = content.cards[b.cards[id].id]; const c = B.cardCost(content, b, id); const base = B.effCard(content, b, id).cost; const soarArmed = !!b.soarCascade && d.fn === 'respond'; const ok = !d.unplayable && c <= b.energy.cur; const rot = (i - (n - 1) / 2) * Math.min(4, 22 / Math.max(n, 1)); const lift = Math.abs(i - (n - 1) / 2) ** 2 * 1.6; return html`<${Card} key=${id} content=${content} def=${d} ml=${b.cards[id].ml} cost=${c} discounted=${c < base || soarArmed} playable=${ok} unaffordable=${!ok} selected=${sel?.iid === id} onClick=${() => clickCard(id)} onContext=${(e) => { e.preventDefault(); setInspect(id); }} onEnter=${() => setPreview(id)} onLeaveCb=${() => setPreview(p => (p === id ? null : p))} cls=${cx('deal', soarArmed && 'soar-armed')} i=${i} iid=${id} style=${{ '--rot': rot + 'deg', '--lift': lift + 'px' }}>${soarArmed && html`<div class="soar-badge" title="SOAR Cascade armed: 0 Energy and strips Persistence">⚡ SOAR · 0</div>`}</${Card}>`; })}</div>
+      <div class="hand" tabindex="0" role="group" aria-label="Your hand">${b.hand.map((id, i) => {
+        const d = content.cards[b.cards[id].id];
+        const effCard = B.effCard(content, b, id);
+        const c = B.cardCost(content, b, id);
+        const base = effCard.cost;
+        const soarArmed = !!b.soarCascade && d.fn === 'respond';
+        const ok = !effCard.unplayable && effCard.type !== 'status' && c <= b.energy.cur;
+        const canRetain = !effCard.unplayable && effCard.type !== 'status';
+        const isPinned = b.retainIid === id;
+        const rot = (i - (n - 1) / 2) * Math.min(4, 22 / Math.max(n, 1));
+        const lift = Math.abs(i - (n - 1) / 2) ** 2 * 1.6;
+        return html`<div key=${id} class=${cx('hand-slot', isPinned && 'retained')} style=${{ '--rot': rot + 'deg', '--lift': lift + 'px' }}><${Card} content=${content} def=${d} ml=${b.cards[id].ml} cost=${c} discounted=${c < base || soarArmed} playable=${ok} unaffordable=${!ok} selected=${sel?.iid === id} onClick=${() => clickCard(id)} onContext=${(e) => { e.preventDefault(); setInspect(id); }} onEnter=${() => setPreview(id)} onLeaveCb=${() => setPreview(p => (p === id ? null : p))} cls=${cx('deal', soarArmed && 'soar-armed', isPinned && 'retained')} i=${i} iid=${id}>${soarArmed && html`<div class="soar-badge" title="SOAR Cascade armed: 0 Energy and strips Persistence">⚡ SOAR · 0</div>`}</${Card}>${canRetain && html`<button type="button" class=${cx('pin-btn', isPinned && 'on')} aria-pressed=${isPinned ? 'true' : 'false'} aria-label=${isPinned ? `Unpin ${d.name} from next round` : `Pin ${d.name} to keep for next round`} title=${isPinned ? 'Pinned: stays in hand next round (click to unpin)' : 'Retain 1: pin this card to keep it next round'} disabled=${!!s.stage || b.over || !!b.ttx?.pending || !!s.tutorial} onMouseDown=${(e) => e.stopPropagation()} onClick=${(e) => { e.stopPropagation(); doAction({ type: 'RETAIN', iid: id }); }}><${Icon} n=${isPinned ? 'lock' : 'lock-open'}/><span>${isPinned ? 'Pinned' : 'Pin 1'}</span></button>`}</div>`;
+      })}</div>
       <div class="energy-wrap"><div class=${cx('energy', b.energy.cur === 0 && 'empty')} ...${tip('Energy: spent to play cards. Resets each round.')}>${b.energy.cur}<small>/ ${b.energy.max}</small></div>
         ${b.doctrine && html`<div class="power"><button ...${tip(content.doctrines[b.doctrine].power.text)} class=${cx('btn small violet', sel?.power && 'pulse')} disabled=${b.powerUsed || b.energy.cur < content.doctrines[b.doctrine].power.cost || !!s.stage} onClick=${() => { if (sel?.power) setSel(null); else { const p = content.doctrines[b.doctrine].power; if (p.target === 'none') doAction({ type: 'POWER', target: {} }); else setSel({ power: true }); } }}><${Icon} n=${content.doctrines[b.doctrine].icon}/>${content.doctrines[b.doctrine].power.name} · ${content.doctrines[b.doctrine].power.cost}</button></div>`}
         <button class=${cx('btn good big', noMoves && !s.stage && 'pulse')} disabled=${!!s.stage || b.over || !!b.ttx?.pending} onClick=${() => doAction({ type: 'END_TURN' })}>End turn <span class="kbd">E</span></button></div>

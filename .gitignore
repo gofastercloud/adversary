@@ -10,3 +10,6 @@ coverage/
 lab/out/
 .agency/
 .worktrees/
+.ws/
+.wrangler/
+

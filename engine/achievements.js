@@ -81,7 +81,7 @@ export function evaluate(content, profile0, runCtx, events) {
       for (const u of a.unlocks || []) { if (u.doctrine && !profile.unlocks.doctrines.includes(u.doctrine)) profile.unlocks.doctrines.push(u.doctrine); if (u.assurance != null) profile.unlocks.assurance = Math.max(profile.unlocks.assurance, u.assurance); }
       queue.push({ t: 'ach_unlocked', id: a.id });
     }
-    if (ev.t === 'run_won') profile.unlocks.assurance = Math.max(profile.unlocks.assurance, Math.min(3, (ev.assurance ?? 1) + 1));
+    if (ev.t === 'run_won') profile.unlocks.assurance = Math.max(profile.unlocks.assurance, Math.min(10, (ev.assurance ?? 1) + 1));
     if (ev.t === 'run_won' || ev.t === 'run_lost') { profile.stats.runs++; if (ev.t === 'run_won') profile.stats.wins++; profile.stats.bestPoints = Math.max(profile.stats.bestPoints, ev.points || 0); }
     if (ev.t === 'battle_end') profile.stats.battles++;
     const l = clearanceOf(content, profile.xp).level;

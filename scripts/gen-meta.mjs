@@ -156,12 +156,29 @@ const tuning = {
       3: { name: 'Apex',          exposureMax: 18, energy: [5, 5, 6, 6, 7, 7], hand: 6, powerBonus: 1, rounds: 9 }
     }
   },
-  assurance: [
-    { id: 0, name: 'Training', note: 'Gentler adversaries. Learn the loop.', advPower: -1, advEnergy: -1, resilienceBonus: 10 },
-    { id: 1, name: 'Maturity Level 1', note: 'The intended experience.', advPower: 0, advEnergy: 0, resilienceBonus: 0 },
-    { id: 2, name: 'Maturity Level 2', note: 'Adversaries start with a foothold and tools.', advPower: 0, advEnergy: 0, resilienceBonus: 0, startFoothold: 1 },
-    { id: 3, name: 'Maturity Level 3', note: 'Targeted, resourced, patient.', advPower: 1, advEnergy: 0, resilienceBonus: -4, startFoothold: 1 }
-  ],
+  assurance: (() => {
+    const base = [
+      { id: 0, name: 'Training', note: 'Gentler adversaries. Learn the loop.', twist: 'Adversary power −1, energy −1, +10 starting Resilience.', advPower: -1, advEnergy: -1, resilienceBonus: 10 },
+      { id: 1, name: 'ML1 Baseline', note: 'The intended experience.', twist: 'Standard rules.', advPower: 0, advEnergy: 0, resilienceBonus: 0 }
+    ];
+    const rungs = [
+      { id: 2, name: 'Shadow IT', note: 'Unmanaged legacy systems add friction from day one.', twist: 'Start each run with 1 Technical Debt card in deck.', add: { startDebt: 1 } },
+      { id: 3, name: 'Assume Breach', note: 'Intrusions are already underway in high-value encounters.', twist: 'Elites & Bosses start with 1 hidden foothold.', add: { eliteStartFoothold: 1 } },
+      { id: 4, name: 'Budget Freeze', note: 'Tighter procurement budgets make every purchase hurt.', twist: 'Procurement shop costs +15%.', add: { shopCostMult: 1.15 } },
+      { id: 5, name: 'Living off the Land', note: 'Adversaries blend into native tooling deeper in the campaign.', twist: 'Adversary foothold stealth +1 in Act 2–3.', add: { stealthAct2: 1 } },
+      { id: 6, name: 'Regulatory Scrutiny', note: 'Lower organisational tolerance for disruption.', twist: 'Starting Resilience −6.', add: { resilienceBonus: -6 } },
+      { id: 7, name: 'Supply Chain Pressure', note: 'Degraded infrastructure leaves less room for layered controls.', twist: 'One non-jewel asset starts each battle with 1 fewer control slot.', add: { disabledSlot: 1 } },
+      { id: 8, name: 'Alert Fatigue', note: 'Analysts open every incident already overloaded.', twist: 'Hand size −1 on Round 1 of each battle.', add: { round1HandPenalty: 1 } },
+      { id: 9, name: 'Zero-Day Window', note: 'Apex adversaries close on their objective faster.', twist: 'Bosses need −1 goal progress to breach.', add: { bossGoalNeedDelta: -1 } },
+      { id: 10, name: 'Nation-State / Apex', note: 'Signature tradecraft hits harder across every encounter.', twist: 'Adversary signature (assessed) techniques gain +1 power.', add: { sigPowerBonus: 1 } }
+    ];
+    const cum = {};
+    for (const r of rungs) {
+      Object.assign(cum, r.add);
+      base.push({ id: r.id, name: r.name, note: r.note, twist: r.twist, ...cum });
+    }
+    return base;
+  })(),
   rewards: { battle: [18, 24, 30], elite: [30, 40, 50], boss: [60, 80, 100], fastBonus: 10 },
   shop: { cardCost: { common: 25, uncommon: 45, rare: 75 }, relicCost: { common: 120, uncommon: 160, rare: 220 }, removeCost: 50, removeStep: 25, healCost: 40, healAmount: 12 },
   xp: { win: 250, battle: 40, achievement: { bronze: 25, silver: 60, gold: 120, platinum: 250 } },

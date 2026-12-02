@@ -51,7 +51,7 @@ export function scaleCard(def, ml = 1) {
 export function newBattle(content, o) {
   const T = content.tuning, bt = T.battle;
   const tier = T.adversary.tiers[o.adversary.tier || 1];
-  const assur = T.assurance[o.assurance ?? 1];
+  const assur = T.assurance[o.assurance ?? 1] || T.assurance[1] || {};
   const advData = content.adversaries[o.adversary.id];
   if (!advData) bad('unknown adversary ' + o.adversary.id);
   const meta = content.adversaryMeta[o.adversary.id] || {};
@@ -66,7 +66,7 @@ export function newBattle(content, o) {
     relics: o.relics || [], flags: { ...(o.flags || {}) }, intel: 0, powerUsed: false, discountUsed: false, policyFree: false, soarUsed: false, soarCascade: false, soarCascadeUsed: false, triadUsed: {}, immutableUsed: false, exfilShield: 0, resLostRound: 0, revived: false,
     nid: { f: 1, k: 1, a: 0 }, moneyDelta: 0,
     adv: { id: o.adversary.id, name: advData.name, tier: o.adversary.tier || 1, boss: !!o.adversary.boss, elite: !!o.adversary.elite, traits: meta.traits || [], cards: {}, draw: [], hand: [], discard: [], intent: null, prep: 0, creds: 0, mapped: false, harvested: 0, phaseFired: [], firstBreachDone: false, energyBonusNext: 0, played: [] },
-    doctrine: o.doctrine || null, ttx: null, assurance: o.assurance ?? 1, firstRevealRound: null, energyBonus: o.energyBonus || 0, handSize: o.handSize ?? null,
+    doctrine: o.doctrine || null, ttx: null, assurance: o.assurance ?? 1, act: o.act ?? 1, firstRevealRound: null, energyBonus: o.energyBonus || 0, handSize: o.handSize ?? null,
     stats: { cardsPlayed: 0, reveals: 0, evictions: 0, blocked: 0, deploys: 0, assetsDown: 0, resLost: 0, dataLost: 0, maxExposure: 0, typesPlayed: {}, fnsPlayed: {}, propsPlayed: {}, augments: 0, fastEvict: 0, noReveal: true },
     events: []
   };
@@ -81,10 +81,12 @@ export function newBattle(content, o) {
   const deck = compileDeck(advData, { tier: b.adv.tier, size: 22, assessed: meta.assessed || [], techTable: content.techs, goal: b0goal(content, meta), baselineSlots: content.tuning.adversary.baselineSlots || undefined, goalSlots: content.tuning.adversary.goalSlots ?? 2, rand: o.advOrder ? null : () => rand(b.rng, seed, 'adv-baseline') });
   const abal = meta.balance || {};   // per-adversary calibration knobs (lab optimiser): goalNeed, energy, power, exposure
   const bonus = tier.powerBonus + (assur.advPower || 0) + (abal.power || 0);
+  const sigBonus = assur.sigPowerBonus || 0;
   deck.forEach((c, i) => {
     const uid = 'a' + i;
     const card = { ...c, uid };
-    if (card.power > 0 && ['breach', 'spread', 'strike', 'escalate', 'exfil', 'impair'].includes(card.kind)) card.power = Math.max(1, card.power + bonus);
+    const isSig = !card.baseline && !card.goalCard;
+    if (card.power > 0 && ['breach', 'spread', 'strike', 'escalate', 'exfil', 'impair'].includes(card.kind)) card.power = Math.max(1, card.power + bonus + (isSig ? sigBonus : 0));
     b.adv.cards[uid] = card;
   });
   b.adv.draw = shuffle(b.rng, seed, 'adv-deck', Object.keys(b.adv.cards));
@@ -92,12 +94,19 @@ export function newBattle(content, o) {
   b.adv.exposureBase = b.expo.max;
   // goal: the adversary's win condition (not used in the scripted tutorial or TTX scenarios)
   const gdef = !o.advOrder && !o.ttx && content.tuning.goals?.[meta.goal];
-  if (gdef) b.goal = { kind: meta.goal, rule: gdef.rule, need: Math.max(1, gdef.need[Math.min(2, b.adv.tier - 1)] + (assur.goalNeed || 0) + (abal.goalNeed || 0)), prog: 0 };
+  if (gdef) b.goal = { kind: meta.goal, rule: gdef.rule, need: Math.max(1, gdef.need[Math.min(2, b.adv.tier - 1)] + (assur.goalNeed || 0) + (b.adv.boss ? (assur.bossGoalNeedDelta || 0) : 0) + (abal.goalNeed || 0)), prog: 0 };
 
   // start-of-battle effects
+  for (let i = 0; i < (assur.disabledSlot || 0); i++) {
+    const eligible = b.assets.filter(a => !a.jewel && a.slots > 1);
+    if (!eligible.length) break;
+    const tgt = eligible[randInt(b.rng, seed, 'disabledSlot', eligible.length)];
+    tgt.slots = Math.max(1, tgt.slots - 1);
+  }
   for (let i = 0; i < (o.modelBonus || 0); i++) { const a = b.assets[randInt(b.rng, seed, 'model', b.assets.length)]; a.baseWard += 1; }
   for (const r of b.relics) for (const h of content.relics[r]?.hooks?.battleStart || []) relicFx(content, b, h);
-  const startFoot = (meta.traits || []).filter(t => t.op === 'startFootholds').reduce((s, t) => s + t.n, 0) + (assur.startFoothold || 0) + (b.flags.preBreach ? 1 : 0);
+  const eliteFoot = (b.adv.boss || b.adv.elite) ? (assur.eliteStartFoothold || 0) : 0;
+  const startFoot = (meta.traits || []).filter(t => t.op === 'startFootholds').reduce((s, t) => s + t.n, 0) + (assur.startFoothold || 0) + eliteFoot + (b.flags.preBreach ? 1 : 0);
   for (let i = 0; i < startFoot; i++) plantFoothold(content, b, null, { reason: 'prepositioned' });
   if (b.flags.vendorFoothold) plantFoothold(content, b, b.assets.find(a => a.kind === 'vendor')?.id || null, { reason: 'trusted relationship' });
   if (b.flags.intel1) b.intelBonus = 1;
@@ -218,7 +227,8 @@ export function wardMap(content, b, assetId) {
   return m;
 }
 function effStealth(content, b, f, au) {
-  let s = f.stealth - (au || auras(content, b)).stealthMinus;
+  const assur = content.tuning.assurance[b.assurance ?? 1] || {};
+  let s = f.stealth - (au || auras(content, b)).stealthMinus + ((b.act ?? 1) >= 2 ? (assur.stealthAct2 || 0) : 0);
   for (const k of activeControls(b, f.asset)) { const st = ctrlStats(content, b, k); if (st.flags.has('stealthMinus1')) s -= 1; if (st.flags.has('sigma') && f.kind === 'arm') s -= 1; }
   return Math.max(0, s);
 }
@@ -516,7 +526,9 @@ function startRound(content, b) {
     if (st.flags.has('regen1')) { const A = asset(b, k.asset); if (!A.down && A.hp < A.max) { A.hp++; ev(b, { t: 'heal', asset: A.id, n: 1 }); } }
   }
   // draw
-  const targetHandSize = (b.handSize ?? content.tuning.battle.handSize) + relicPassive(content, b, 'draw');
+  const assur = content.tuning.assurance[b.assurance ?? 1] || {};
+  const handPenalty = b.round === 1 ? (assur.round1HandPenalty || 0) : 0;
+  const targetHandSize = Math.max(1, (b.handSize ?? content.tuning.battle.handSize) + relicPassive(content, b, 'draw') - handPenalty);
   drawCards(content, b, Math.max(0, targetHandSize - b.hand.length));
   // detection
   monitorsStart(content, b);

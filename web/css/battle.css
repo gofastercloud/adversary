@@ -44,7 +44,8 @@
 .zone.two { display: grid; grid-template-columns: repeat(2, auto); align-content: center; }
 .zone { display: flex; flex-direction: column; gap: .7rem; justify-content: center; position: relative; padding: .8rem .8rem .5rem; border-radius: 18px; background: rgba(255, 255, 255, .025); border: 1px dashed rgba(255, 255, 255, .13); }
 .zone > h5 { position: absolute; top: -.62em; left: 1.2em; margin: 0; padding: 0 .6em; font-family: var(--font-display); font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); background: var(--bg0); border-radius: 4px; }
-.links { position: absolute; left: 0; top: 0; pointer-events: none; width: 100%; height: 100%; z-index: 0; overflow: visible; } .links line { stroke: rgba(255, 255, 255, .16); stroke-width: 2; stroke-dasharray: 5 6; } .links line.hot { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 0; filter: drop-shadow(0 0 5px var(--bad)); animation: dash 1s linear infinite; }
+.links { position: absolute; left: 0; top: 0; pointer-events: none; width: 100%; height: 100%; z-index: 0; overflow: visible; } .links line { stroke: rgba(255, 255, 255, .16); stroke-width: 2; stroke-dasharray: 5 6; } .links line.hot { stroke: var(--bad); stroke-width: 3.5; stroke-dasharray: 7 4; stroke-linecap: round; filter: drop-shadow(0 0 6px var(--bad)); animation: dash 1s linear infinite; }
+body.no-motion .links line.hot { animation: none; }
 .zone, .asset { z-index: 1; }
 .side { display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow: hidden; }
 .log { flex: 1; min-height: 0; overflow: auto; padding: .4rem .6rem; font-family: var(--font-mono); font-size: .72rem; line-height: 1.35; }
@@ -81,9 +82,13 @@
 .bottom { display: grid; grid-template-columns: 110px 1fr 190px; gap: .8rem; align-items: end; min-height: calc(var(--card-h) + 20px); position: relative; padding-bottom: 8px; }
 .pile { display: flex; flex-direction: column; align-items: center; gap: .3rem; font-family: var(--font-display); font-size: .72rem; letter-spacing: .1em; color: var(--ink2); text-transform: uppercase; }
 .pile .stack { position: relative; width: 70px; height: 96px; } .pile .stack i { position: absolute; inset: 0; border-radius: 9px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 35%, #05110a), #060812 75%); border: 2px solid color-mix(in srgb, var(--accent) 55%, #000); } .pile .stack b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-num); font-size: 2rem; color: #fff; text-shadow: 0 2px 6px #000; z-index: 2; }
-.hand { display: flex; justify-content: center; align-items: flex-end; gap: 0; height: calc(var(--card-h) + 30px); padding-bottom: 6px; }
-.hand .card { margin: 0 -7px; transform-origin: 50% 120%; transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px)); }
-.hand .card.playable:hover { transform: translateY(-42px) scale(1.18) rotate(0deg); } .hand .card.selected { transform: translateY(-58px) scale(1.2) rotate(0deg) !important; }
+.hand { display: flex; justify-content: center; align-items: flex-end; gap: 0; height: calc(var(--card-h) + 52px); padding-bottom: 4px; }
+.hand-slot { position: relative; display: flex; flex-direction: column; align-items: center; flex: none; margin: 0 -7px; transform-origin: 50% 120%; transform: rotate(var(--rot, 0deg)) translateY(var(--lift, 0px)); }
+.hand-slot:has(.card:hover), .hand-slot:has(.pin-btn:hover) { z-index: 55; }
+.hand-slot:has(.card.selected) { z-index: 60; }
+.hand .hand-slot .card { margin: 0; transform: none; }
+.hand .hand-slot .card.playable:hover { transform: translateY(-34px) scale(1.18) rotate(0deg); }
+.hand .hand-slot .card.selected { transform: translateY(-48px) scale(1.2) rotate(0deg) !important; }
 .energy-wrap { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .energy { position: relative; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #8ae8ff, #1c78b8 62%, #0a3a66); border: 4px solid #07213a; box-shadow: 0 0 0 3px rgba(122, 227, 255, .35), 0 0 28px rgba(122, 227, 255, .5), inset 0 -8px 16px rgba(0, 0, 0, .4); font-family: var(--font-num); font-size: 3.2rem; line-height: 1; text-shadow: 0 3px 0 #07213a; }
 .energy small { position: absolute; bottom: 12px; font-family: var(--font-display); font-size: .6rem; letter-spacing: .14em; text-shadow: none; opacity: .85; }
@@ -108,7 +113,7 @@
 /* hover preview of a hand card (desktop only, docked right above End turn) and the narrow-screen drawer for policies / relics / SOC feed */
 .card-preview { position: fixed; left: auto; right: 12px; bottom: calc(var(--card-h) + 64px); transform: none; z-index: 900; pointer-events: none; --card-w: 230px; --card-h: 330px; filter: drop-shadow(0 12px 32px rgba(0, 0, 0, .7)); }
 .card-preview .card { font-size: 15px; transform: none !important; margin: 0; } .card-preview .card-text { font-size: 13px !important; } .card-preview .card-art { height: 74px; } .card-preview .card-art svg.big { width: 58px; height: 58px; }
-@media (hover: none), (max-height: 700px) { .card-preview { display: none; } }
+@media (hover: none), (max-height: 700px), (max-width: 760px) { .card-preview { display: none; } }
 /* touch: the selected hand card's preview is a compact strip docked directly above the hand (set in battle.js from sel, not hover).
    It keeps the name, cost, ward and full text, drops the art, and stays clear of the goal, the intent and the board so the target can be picked */
 @media (hover: none) and (min-height: 521px) {
@@ -157,18 +162,47 @@
 }
 @media (max-width: 1150px) { .energy-wrap { min-width: 0; max-width: 100%; } .power .btn, .energy-wrap .btn { min-width: 0; max-width: 100%; white-space: normal; } }
 
-/* S3: ward-vs-power chip on the tile the intent names (level 3 only). Holds = calm, breaks = alarm. */
-.asset .a-iward { display: flex; align-items: center; gap: 5px; min-width: 0; height: 18px; margin: 0 0 4px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--iw); background: color-mix(in srgb, var(--iw) 16%, #05110a); color: #fff; font-family: var(--font-mono); font-size: 9.5px; line-height: 1; white-space: nowrap; overflow: hidden; }
+/* S3 / Phase 2B: ward-vs-power diff chip on targeted asset tile */
+.asset .a-iward { display: flex; align-items: center; gap: 3px; min-width: 0; height: 19px; margin: 0 0 4px; padding: 0 4px; border-radius: 6px; border: 1px solid var(--iw); background: color-mix(in srgb, var(--iw) 16%, #05110a); color: #fff; font-family: var(--font-mono); font-size: 8.5px; line-height: 1; white-space: nowrap; overflow: hidden; }
 .asset .a-iward.holds { --iw: var(--good); }
 .asset .a-iward.breaks { --iw: var(--bad); box-shadow: 0 0 8px color-mix(in srgb, var(--bad) 45%, transparent); }
 .asset .a-iward .iw-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .asset .a-iward .iw-short { display: none; }
-.asset .a-iward b { margin-left: auto; flex: none; font-family: var(--font-display); font-weight: 700; font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--iw); }
+.asset .a-iward b { margin-left: auto; flex: none; font-family: var(--font-display); font-weight: 700; font-size: 7.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--iw); }
 .asset .w.iw-off { opacity: .28; }
 .asset .w.iw-key { opacity: 1; outline: 2px solid var(--c); outline-offset: 1px; }
+@media (max-width: 1150px) {
+  .asset .a-iward { font-size: 7.5px; letter-spacing: -.02em; }
+  .asset .a-iward b { font-size: 7px; letter-spacing: .03em; }
+}
 @media (max-width: 760px) {
   /* the phone board is scaled to fit (about 0.5), so the chip is sized near the ward numerals' rendered size */
-  .asset .a-iward { height: 19px; padding: 0 5px; gap: 4px; font-size: 11px; }
+  .asset .a-iward { height: 19px; padding: 0 5px; gap: 4px; font-size: 11px; letter-spacing: 0; }
   .asset .a-iward .iw-long { display: none; } .asset .a-iward .iw-short { display: inline; }
-  .asset .a-iward b { font-size: 9px; }
+  .asset .a-iward b { font-size: 9px; letter-spacing: .06em; }
+}
+
+/* Phase 2B: Retain 1 pin toggle anchored below each playable hand card */
+.hand .pin-btn { position: relative; z-index: 5; display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: calc(var(--card-w) - 16px); min-height: 22px; margin-top: 4px; padding: 0 6px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, .45); background: rgba(4, 14, 10, .92); color: #cbd5e1; font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; flex: none; transition: border-color .15s, background .15s, color .15s; }
+.hand .pin-btn svg { width: 11px; height: 11px; flex: none; }
+.hand .pin-btn:hover:not([disabled]) { border-color: #ffd23d; color: #fff; background: rgba(26, 22, 6, .94); }
+.hand .pin-btn:focus-visible { outline: 2px solid #ffd23d; outline-offset: 1px; }
+.hand .pin-btn[disabled] { opacity: .55; cursor: default; }
+.hand .pin-btn.on { border-color: #ffd23d; background: rgba(42, 32, 6, .96); color: #ffe98a; box-shadow: 0 0 10px rgba(255, 210, 61, .32); }
+.hand .pin-btn.on svg { color: #ffd23d; }
+.card.retained .card-in { border-color: #ffd23d; box-shadow: 0 0 0 1px rgba(255, 210, 61, .75), 0 8px 22px rgba(255, 210, 61, .2); }
+.card.retained.unaffordable { filter: grayscale(.28) brightness(.86); }
+@media (max-width: 760px) {
+  .hand { height: calc(var(--card-h) + 48px); }
+  .hand .hand-slot { scroll-snap-align: center; margin: 0 -7px; }
+  .hand .hand-slot .card { margin: 0; }
+  .hand .hand-slot .card.playable:hover { transform: translateY(-8px); }
+  .hand .hand-slot .card.selected { transform: translateY(-14px) scale(1.06) !important; }
+  .hand .pin-btn { width: calc(var(--card-w) - 10px); min-height: 22px; font-size: 8px; padding: 0 4px; margin-top: 3px; gap: 3px; }
+  .hand .pin-btn svg { width: 10px; height: 10px; }
+}
+@media (max-height: 520px) {
+  .hand { height: calc(var(--card-h) + 34px); }
+  .hand .pin-btn { width: calc(var(--card-w) - 8px); min-height: 18px; font-size: 7px; padding: 0 3px; margin-top: 2px; gap: 2px; }
+  .hand .pin-btn svg { width: 9px; height: 9px; }
 }

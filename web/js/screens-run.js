@@ -6,7 +6,7 @@ import { NODE_LABEL, wbQuestion } from '../../engine/run.js';
 import { compileDeck } from '../../engine/tactics.js';
 import { strideName } from '../../engine/describe.js';
 import { sfx } from './audio.js';
-import { Typed, Decrypt, Count } from './term.js';
+import { Typed, Decrypt, Count, Art } from './term.js';
 import { burst, confetti, banner, floater } from './fx.js';
 import { clearanceOf } from '../../engine/achievements.js';
 
@@ -52,7 +52,7 @@ export function Briefing() {
   const have = new Set(deck.map(c => c.tactic));
   const col = meta.color || '#ff5470';
   return html`<div class="screen"><div class="brief panel glow" style=${`--advc:${col};--accent:${col}`}>
-    <div class="col" style="align-items:center"><${Sigil} id=${br.adv} color=${col} icon=${meta.icon || 'hood'} size="lg"/><span class=${'tier-badge t' + br.tier}>${content.tuning.adversary.tiers[br.tier].name}${br.type === 'boss' ? ' · BOSS' : br.type === 'elite' ? ' · ELITE' : ''}</span><${RefLink} r=${'attack:' + br.adv} label="MITRE page"/>
+    <div class="col" style="align-items:center"><${Art} kind="adversary" cls="art-brief"/><span class=${'tier-badge t' + br.tier}>${content.tuning.adversary.tiers[br.tier].name}${br.type === 'boss' ? ' · BOSS' : br.type === 'elite' ? ' · ELITE' : ''}</span><${RefLink} r=${'attack:' + br.adv} label="MITRE page"/>
       <button class="btn ghost small" onClick=${() => { store.set({ modal: { type: 'dossier', id: br.adv } }); }}><${Icon} n="file-search"/>Dossier</button></div>
     <div><div class="dimmer" style="font-family:var(--font-display);letter-spacing:.25em;font-size:.75rem">INTELLIGENCE BRIEFING</div><h2><${Decrypt} text=${br.name} ms=${800}/></h2>
       <div class="dim">${(advData.aliases || []).slice(0, 4).join(' · ')}</div><${Typed} tag="p" cls="brief-blurb" text=${br.blurb} cps=${130}/>
@@ -147,6 +147,7 @@ export function ResultScreen() {
   const letters = ['S', 'T', 'R', 'I', 'D', 'E'];
   const seen = (runTechs || []).slice(0, 14);
   return html`<div class="screen result ${r.won ? 'won' : 'lost'}"><h1><${Decrypt} text=${run.mode === 'ttx' ? 'Exercise complete' : r.won ? 'Campaign won' : 'Breach'} ms=${900}/></h1><div class="tagline">${content.org?.name} · ${content.doctrines[r.doctrine].name} · ML${r.assurance}</div>
+    <${Art} kind=${r.won ? 'victory' : 'breach'} cls="art-result"/>
     <div class="statgrid"><div class="stat"><b><${Count} to=${r.points}/></b><span>Points</span></div><div class="stat"><b><${Count} to=${s.battles}/></b><span>Battles won</span></div><div class="stat"><b><${Count} to=${s.evictions}/></b><span>Evictions</span></div><div class="stat"><b><${Count} to=${r.act}/></b><span>Act reached</span></div><div class="stat"><b>${s.wbCorrect}/${s.wbTotal}</b><span>STRIDE correct</span></div><div class="stat"><b><${Count} to=${run.deck.length}/></b><span>Deck size</span></div></div>
     ${run.ttx?.result && html`<div class="panel" style="padding:1rem;max-width:760px;text-align:left"><h3>Exercise scorecard — ${run.ttx.result.score} points</h3>${run.ttx.result.objectives.map(o => html`<div class="row"><span class=${o.ok ? 'good' : 'bad'}>${o.ok ? '✓' : '✗'}</span><span>${o.text}</span><span class="spacer"/><b>${o.points}</b></div>`)}</div>`}
     <div class="panel debrief" style="max-width:900px"><h4><${Icon} n="graduation-cap"/> What you learned</h4><div class="row wrap">${letters.map(l => { const x = s.byLetter[l]; return x ? html`<span class="chip"><span class=${'stride tag-' + l}>${l}</span> ${x.ok}/${x.n}</span>` : null; })}</div>

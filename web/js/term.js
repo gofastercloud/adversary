@@ -3,7 +3,7 @@ import { html, useState, useEffect, useRef, cx } from './ui.js';
 import { motionOK } from './fx.js';
 import { hackerSvg, analystSvg } from './art.js';
 
-const raf = requestAnimationFrame;
+const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
 /** Types `text` in with a blinking caret. Full text is always available to screen readers; layout never jumps. */
 export function Typed({ text = '', cps = 90, delay = 0, keep = false, cls = '', tag = 'span' }) {
   const [n, setN] = useState(() => motionOK() ? 0 : text.length);
@@ -44,5 +44,24 @@ export function Count({ to = 0, ms = 800, prefix = '', suffix = '', delay = 0, c
 }
 
 const ART = { hacker: hackerSvg('hk'), analyst: analystSvg('an') };
-/** Original illustrations. kind: 'hacker' (adversary) | 'analyst' (defender). */
-export function Art({ kind = 'hacker', cls = '' }) { return html`<div class=${cx('art-wrap', 'art-' + kind, cls)} dangerouslySetInnerHTML=${{ __html: ART[kind] }}/>`; }
+export const ART_MEDIA = {
+  hero: { src: 'assets/art/hero-banner.webp', fallback: 'hacker', alt: 'Adversary and defender facing off across a glowing cyber shield' },
+  adversary: { src: 'assets/art/adversary-portrait.webp', fallback: 'hacker', alt: 'Hooded adversary operator at a glowing terminal' },
+  hacker: { src: 'assets/art/adversary-portrait.webp', fallback: 'hacker', alt: 'Hooded adversary operator at a glowing terminal' },
+  defender: { src: 'assets/art/defender-portrait.webp', fallback: 'analyst', alt: 'Blue-team security analyst in a headset reviewing threat telemetry' },
+  analyst: { src: 'assets/art/defender-portrait.webp', fallback: 'analyst', alt: 'Blue-team security analyst in a headset reviewing threat telemetry' },
+  breach: { src: 'assets/art/boss-breach.webp', fallback: 'hacker', alt: 'Shattered perimeter glass during an adversary breach' },
+  victory: { src: 'assets/art/victory-contained.webp', fallback: 'analyst', alt: 'Hexagonal cyber defence shield containing an intrusion' }
+};
+
+/** Artwork viewport with phosphor-CRT framing and graceful onError fallback to inline SVG. */
+export function Art({ kind = 'hacker', cls = '', alt = '' }) {
+  const media = ART_MEDIA[kind];
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [kind]);
+  if (!media || failed) {
+    const svgKey = media?.fallback || (kind === 'analyst' || kind === 'defender' || kind === 'victory' ? 'analyst' : 'hacker');
+    return html`<div class=${cx('art-wrap', 'art-' + svgKey, cls)} dangerouslySetInnerHTML=${{ __html: ART[svgKey] }}/>`;
+  }
+  return html`<div class=${cx('art-wrap', 'art-crt', 'art-' + kind, cls)}><img class="art-img" src=${media.src} alt=${alt || media.alt} loading="eager" decoding="async" onError=${() => setFailed(true)}/></div>`;
+}

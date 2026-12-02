@@ -3,7 +3,7 @@
 
 Validates a ticket branch mechanically in a temporary worktree before spawning
 a reviewer LLM session: runs the verify command (preferring ``agent-box``),
-checks protected paths via ``gtq.diff_problems``, checks ``Expected files``
+checks protected paths via ``guards.diff_problems``, checks ``Expected files``
 scope, and scans for newly skipped or deleted tests.
 
 Stdlib only (Python 3.9+). Callable as a CLI or imported as a module.
@@ -30,12 +30,12 @@ from types import ModuleType
 HERE = Path(__file__).resolve().parent
 
 
-def _load_gtq() -> ModuleType:
-    name = "gtq_for_precheck"
+def _load_guards() -> ModuleType:
+    name = "guards_for_precheck"
     existing = sys.modules.get(name)
     if existing is not None:
         return existing
-    spec = importlib.util.spec_from_file_location(name, HERE / "gtq.py")
+    spec = importlib.util.spec_from_file_location(name, HERE / "guards.py")
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
@@ -43,7 +43,7 @@ def _load_gtq() -> ModuleType:
     return mod
 
 
-gtq = _load_gtq()
+guards = _load_guards()
 _workspace_mod: ModuleType | None = None
 
 
@@ -133,10 +133,13 @@ _AGENT_BOX_INFRA_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (
         re.compile(
-            r"(?:^|\b(?:sh|bash|zsh|make):\s*(?:\d+:\s*)?)\S+:\s*command not found\b"
+            r"(?:^|\b(?:sh|bash|zsh|make):\s*(?:\d+:\s*)?)"
+            r"(?:\S+:\s*command not found|command not found:\s*\S+)\b"
             r"|^/bin/(?:sh|bash|dash):\s*\d+:\s*\S+:\s*not found\s*$"
-            r"|^make:\s*\S+:\s*No such file or directory\s*$"
-            r"|\bexec:\s*(?:\"[^\"]+\"|\S+):\s*(?:executable file )?not found\b",
+            r"|^(?:/usr/bin/)?env:\s*[^:\n]+:\s*No such file or directory\s*$"
+            r"|^make:\s*(?:execvp:\s*)?\S+:\s*No such file or directory\s*$"
+            r"|\bexec:\s*(?:\"[^\"]+\"|\S+):\s*"
+            r"(?:(?:executable file\s+)?not found|stat\s+[^:\n]+:\s*no such file or directory)\b",
             re.IGNORECASE | re.MULTILINE,
         ),
         "toolchain unavailable in container",
@@ -177,7 +180,7 @@ def _git(project: Path, *args: str, check: bool = True) -> subprocess.CompletedP
 def _resolve_base(project: Path, base: str | None) -> str:
     if base is not None:
         return _validate_ref(base, "base branch")
-    default = gtq.default_branch(project)
+    default = guards.default_branch(project)
     remote_ref = f"refs/remotes/origin/{default}"
     if _git(project, "rev-parse", "--verify", "--quiet", remote_ref, check=False).returncode == 0:
         return f"origin/{default}"
@@ -215,15 +218,15 @@ def parse_expected_files(body: str) -> list[str]:
     return out
 
 
-def fetch_ticket_body(ticket_id: str, project: Path) -> tuple[str | None, str | None]:
-    """Fetch a GitHub issue body using ``agent-gh`` (or ``gh`` fallback)."""
+def fetch_ticket_metadata(ticket_id: str, project: Path) -> tuple[str | None, frozenset[str], str | None]:
+    """Fetch a GitHub issue body and label names using ``agent-gh`` (or ``gh`` fallback)."""
     for cli in ("agent-gh", "gh"):
         exe = shutil.which(cli)
         if not exe:
             continue
         try:
             res = subprocess.run(
-                [exe, "issue", "view", ticket_id, "--json", "body", "-q", ".body"],
+                [exe, "issue", "view", ticket_id, "--json", "body,labels"],
                 cwd=project,
                 capture_output=True,
                 text=True,
@@ -231,12 +234,48 @@ def fetch_ticket_body(ticket_id: str, project: Path) -> tuple[str | None, str | 
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            return None, f"{cli} failed ({exc})"
+            return None, frozenset(), f"{cli} failed ({exc})"
         if res.returncode == 0:
-            return res.stdout, None
+            try:
+                data = json.loads(res.stdout or "{}")
+            except json.JSONDecodeError:
+                return res.stdout, frozenset(), None
+            if not isinstance(data, dict):
+                return None, frozenset(), f"{cli} returned unexpected JSON"
+            body = str(data.get("body") or "")
+            raw_labels = data.get("labels")
+            labels: set[str] = set()
+            if isinstance(raw_labels, list):
+                for item in raw_labels:
+                    if isinstance(item, dict) and isinstance(item.get("name"), str):
+                        labels.add(item["name"].strip().lower())
+                    elif isinstance(item, str):
+                        labels.add(item.strip().lower())
+            return body, frozenset(labels), None
         err = (res.stderr.strip().splitlines() or ["issue view failed"])[-1]
-        return None, f"{cli} issue view failed ({err})"
-    return None, "neither agent-gh nor gh found on PATH"
+        return None, frozenset(), f"{cli} issue view failed ({err})"
+    return None, frozenset(), "neither agent-gh nor gh found on PATH"
+
+
+def fetch_ticket_body(ticket_id: str, project: Path) -> tuple[str | None, str | None]:
+    """Fetch a GitHub issue body using ``agent-gh`` (or ``gh`` fallback)."""
+    body, _labels, note = fetch_ticket_metadata(ticket_id, project)
+    return body, note
+
+
+def _apply_test_regressions(
+    regressions: Sequence[str],
+    *,
+    allow_test_deletion: bool,
+    blockers: list[str],
+    notes: list[str],
+) -> None:
+    """Record test regressions as blockers, or downgrade deleted tests when allow-test-deletion is set."""
+    for item in regressions:
+        if allow_test_deletion and item.startswith("deleted test function "):
+            notes.append(f"intentional test deletion allowed (allow-test-deletion): {item}")
+        else:
+            blockers.append(item)
 
 
 _TEST_DIR_NAMES = frozenset({"tests", "test", "__tests__", "spec", "specs"})
@@ -454,8 +493,8 @@ def _workspace_diff_problems(ws_diff: dict[str, object]) -> list[str]:
     changed_files = ws_diff.get("changed_files")
     if isinstance(changed_files, list):
         for path in changed_files:
-            if isinstance(path, str) and gtq.DIFF_PROTECTED_PATH.search(path):
-                problems.append(f"protected path {path}")
+            if isinstance(path, str) and guards.DIFF_PROTECTED_PATH.search(path):
+                problems.append(guards.protected_path_problem(path))
     symlinks = ws_diff.get("symlinks")
     if isinstance(symlinks, list):
         for path in symlinks:
@@ -473,8 +512,10 @@ def _workspace_diff_problems(ws_diff: dict[str, object]) -> list[str]:
 
 
 def _format_ws_diff_stat(ws_diff: dict[str, object]) -> str:
-    additions = set(ws_diff.get("additions") or []) if isinstance(ws_diff.get("additions"), list) else set()
-    deletions = set(ws_diff.get("deletions") or []) if isinstance(ws_diff.get("deletions"), list) else set()
+    raw_add = ws_diff.get("additions")
+    raw_del = ws_diff.get("deletions")
+    additions = set(raw_add) if isinstance(raw_add, list) else set()
+    deletions = set(raw_del) if isinstance(raw_del, list) else set()
     changed = ws_diff.get("changed_files")
     if not isinstance(changed, list) or not changed:
         return ""
@@ -501,8 +542,10 @@ def _is_agent_box_infra_failure(returncode: int, output: str) -> str | None:
     for pattern, reason in _AGENT_BOX_INFRA_PATTERNS:
         if pattern.search(output):
             return reason
-    if returncode == 127 and "not found" in output.lower():
-        return "toolchain unavailable in container"
+    if returncode == 127:
+        lowered = output.lower()
+        if "not found" in lowered or "no such file or directory" in lowered:
+            return "toolchain unavailable in container"
     return None
 
 
@@ -636,6 +679,7 @@ def _run_precheck_ws(
     *,
     verify: str,
     resolved_expected: Sequence[str],
+    allow_test_deletion: bool = False,
     notes: list[str],
     max_diff_chars: int,
     verify_timeout: int,
@@ -666,7 +710,12 @@ def _run_precheck_ws(
 
         blockers.extend(_workspace_diff_problems(ws_diff))
         _check_expected_files(changed, resolved_expected, blockers, notes)
-        blockers.extend(_find_test_regressions_ws(project_root, base_ref, ws_path, changed, unified_diff))
+        _apply_test_regressions(
+            _find_test_regressions_ws(project_root, base_ref, ws_path, changed, unified_diff),
+            allow_test_deletion=allow_test_deletion,
+            blockers=blockers,
+            notes=notes,
+        )
         diff_stat = _format_ws_diff_stat(ws_diff)
 
         try:
@@ -712,6 +761,7 @@ def run_precheck(
     base: str | None = None,
     expected_files: Sequence[str] | None = None,
     ticket_body: str | None = None,
+    allow_test_deletion: bool | None = None,
     max_diff_chars: int = 12_000,
     verify_timeout: int = 300,
 ) -> dict[str, object]:
@@ -724,15 +774,20 @@ def run_precheck(
 
     notes: list[str] = []
     resolved_expected: list[str]
+    labels: frozenset[str] = frozenset()
     if expected_files is not None:
         resolved_expected = [e.strip().removeprefix("./") for e in expected_files if e.strip()]
     else:
         body = ticket_body
         if body is None:
-            body, fetch_note = fetch_ticket_body(ticket_id, project_root)
+            body, labels, fetch_note = fetch_ticket_metadata(ticket_id, project_root)
             if fetch_note:
                 notes.append(f"expected files skipped ({fetch_note})")
         resolved_expected = parse_expected_files(body or "")
+
+    resolved_allow_test_deletion = (
+        ("allow-test-deletion" in labels) if allow_test_deletion is None else bool(allow_test_deletion)
+    )
 
     if ws is not None:
         return _run_precheck_ws(
@@ -741,6 +796,7 @@ def run_precheck(
             project_root,
             verify=verify,
             resolved_expected=resolved_expected,
+            allow_test_deletion=resolved_allow_test_deletion,
             notes=notes,
             max_diff_chars=max_diff_chars,
             verify_timeout=verify_timeout,
@@ -773,7 +829,7 @@ def run_precheck(
 
     if not blockers:
         try:
-            blockers.extend(gtq.diff_problems(project_root, base_ref, branch_ref))
+            blockers.extend(guards.diff_problems(project_root, base_ref, branch_ref))
             changed = [
                 line
                 for line in _git(
@@ -782,7 +838,12 @@ def run_precheck(
                 if line.strip()
             ]
             _check_expected_files(changed, resolved_expected, blockers, notes)
-            blockers.extend(_find_test_regressions(project_root, base_ref, branch_ref, changed))
+            _apply_test_regressions(
+                _find_test_regressions(project_root, base_ref, branch_ref, changed),
+                allow_test_deletion=resolved_allow_test_deletion,
+                blockers=blockers,
+                notes=notes,
+            )
             diff_stat = _git(project_root, "diff", "--stat", f"{base_ref}...{branch_ref}").stdout.strip()
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
             blockers.append(f"git diff failed: {exc}")

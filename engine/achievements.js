@@ -6,8 +6,9 @@
 export const TIER_XP = { bronze: 25, silver: 60, gold: 120, platinum: 250 };
 
 export function emptyProfile() {
-  return { v: 1, xp: 0, ach: { unlocked: {}, progress: {} }, stats: { runs: 0, wins: 0, battles: 0, bestPoints: 0, playSeconds: 0 }, codex: { adv: {}, tech: {}, card: {}, relic: {}, ref: {} }, unlocks: { doctrines: ['architect'], assurance: 1 }, daily: { streak: 0, best: 0, last: null, done: {} }, settings: {} };
+  return { v: 1, xp: 0, ach: { unlocked: {}, progress: {} }, stats: { runs: 0, wins: 0, battles: 0, bestPoints: 0, playSeconds: 0 }, codex: { adv: {}, tech: {}, card: {}, relic: {}, ref: {} }, unlocks: { doctrines: ['architect', 'hunter', 'phoenix'], assurance: 1 }, daily: { streak: 0, best: 0, last: null, done: {} }, settings: {} };
 }
+export const freshProfile = emptyProfile;
 
 // Daily challenge record: a count that only rises. `done` maps Sydney date to the best points for that date;
 // `streak` (deprecated) is no longer written. Pure: the caller passes the date.

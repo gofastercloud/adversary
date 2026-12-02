@@ -26,11 +26,11 @@ export function Card({ content, def, ml = 1, cost, discounted, cls, style, onCli
   const onLeave2 = (ev) => { onLeave?.(ev); onLeaveCb?.(ev); };
   const typeLbl = { control: 'Control', action: 'Action', policy: 'Policy', augment: 'Augment', status: 'Status' }[d.type];
   const fnName = content.fns.find(f => f.id === d.fn)?.name, propName = content.props.find(p => p.id === d.prop);
-  return html`<div class=${cx('card', 'fn-' + d.fn, 'st-' + d.stride, 'rar-' + d.rarity, d.type === 'status' && 'status', playable && 'playable', selected && 'selected', unaffordable && 'unaffordable', cls)} style=${{ ...(style || {}), '--i': i }} onClick=${onClick} onContextMenu=${onContext} onMouseMove=${onMove} onMouseEnter=${onEnter} onMouseLeave=${onLeave2} data-card=${d.id} data-ml=${ml} data-iid=${iid}>
+  return html`<div class=${cx('card', 'fn-' + d.fn, 'st-' + d.stride, 'rar-' + d.rarity, d.type === 'status' && 'status', playable && 'playable', selected && 'selected', unaffordable && 'unaffordable', cls)} style=${{ ...(style || {}), '--i': i }} onClick=${onClick} onContextMenu=${onContext} onMouseMove=${onMove} onMouseEnter=${onEnter} onMouseLeave=${onLeave2} data-card=${d.id} data-fn=${d.fn} data-ml=${ml} data-iid=${iid}>
     <div class="card-in">
       <div class=${cx('cost', c === 0 && 'zero', discounted && 'disc')}>${d.type === 'status' ? '–' : c}</div>
       <div class="ml">${[1, 2, 3].map(k => html`<i class=${k <= ml ? 'on' : ''}/>`)}</div>
-      <div class="card-art"><${Icon} n=${cardIcon(d)} cls="big"/><span class="fnb">${(fnName || '').slice(0, 3).toUpperCase()}</span><span class="emb" title=${propName?.stride}>${d.stride}</span></div>
+      <div class="card-art"><${Icon} n=${cardIcon(d)} cls="big"/><span class="fnb" title=${fnName || d.fn}>${(fnName || d.fn || '').toUpperCase()}</span><span class="emb" title=${propName?.stride}>${d.stride}</span></div>
       <div class="card-name">${d.name}</div>
       <div class="card-type">${typeLbl} · ${fnName} × ${propName?.name}</div>
       <div class="card-text">${lines.map(l => html`<p class=${'k-' + l.k}>${l.t}</p>`)}</div>

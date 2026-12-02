@@ -3,7 +3,25 @@
 
 /* backdrop, rain canvas and CRT */
 body { background: radial-gradient(ellipse 80% 60% at 50% 25%, color-mix(in srgb, var(--accent) 9%, var(--bg1)) 0%, var(--bg0) 70%) fixed; }
-#bg { opacity: 1; transition: opacity .8s ease; }
+#bg { opacity: 1; transition: opacity .45s ease; }
+/* dim Matrix rain and place a dark readability scrim behind overlay/reading screens so card text never fights katakana rain */
+body[data-view="shop"] #bg,
+body[data-view="briefing"] #bg,
+body[data-view="reward"] #bg,
+body[data-view="rest"] #bg,
+body[data-view="event"] #bg,
+body[data-view="codex"] #bg { opacity: .14; }
+body[data-view="shop"] #app::before,
+body[data-view="briefing"] #app::before,
+body[data-view="reward"] #app::before,
+body[data-view="rest"] #app::before,
+body[data-view="event"] #app::before,
+body[data-view="codex"] #app::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 85% 70% at 50% 25%, rgba(6, 12, 18, .74), rgba(3, 7, 11, .9));
+  backdrop-filter: blur(2px);
+}
+.modal-back { background: rgba(3, 7, 11, .9); backdrop-filter: blur(3px); }
 .crt { background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .5) 100%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .13) 0 1px, transparent 1px 3px); mix-blend-mode: normal; }
 .crt::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22vh; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 5%, transparent) 50%, transparent); animation: crtbar 9s linear infinite; }
 @keyframes crtbar { from { transform: translateY(-30vh); } to { transform: translateY(110vh); } }
@@ -82,13 +100,13 @@ body.no-glitch .logo::before, body.no-glitch .logo::after { display: none; }
 @media (max-width: 500px) { .title-row .art-title { max-width: 170px; } .title-main { gap: .6rem; } .tagline { font-size: .72rem; letter-spacing: .14em; } .ticker { font-size: .7rem; min-height: 4.6em; } }
 @media (max-height: 760px) and (min-width: 861px) { .art-title { max-width: 380px; } }
 
-/* cards: dark phosphor bodies, crisper text */
-.card-in { background: linear-gradient(155deg, color-mix(in srgb, var(--fn) 56%, #03100a) 0%, #03100a 55%, color-mix(in srgb, var(--st) 22%, #03100a) 100%); }
-.card-text { background: rgba(1, 7, 4, .86); color: #e9fff3; border-color: rgba(255, 255, 255, .1); }
-.card-text .k-note { color: #9cc4b0; }
-.card-foot { color: #8fbba5; }
-.card-name { text-shadow: 0 1px 0 #000, 0 0 10px color-mix(in srgb, var(--fn) 40%, transparent); }
-.card:hover .card-in { box-shadow: 0 8px 22px rgba(0, 0, 0, .6), 0 0 0 1px var(--fn), 0 0 22px color-mix(in srgb, var(--fn) 55%, transparent), inset 0 0 26px color-mix(in srgb, var(--fn) 18%, transparent); }
+/* cards: keep solid dark-slate body (#0c131d) with crisp CSF colour-coded hover glow */
+.card-in { background: var(--card-bg, #0c131d); }
+.card-text { background: var(--card-text-bg, #080d14); color: #e2e8f0; border-color: color-mix(in srgb, var(--fn) 22%, rgba(255, 255, 255, .08)); }
+.card-text .k-note { color: #94a3b8; }
+.card-foot { color: #94a3b8; }
+.card-name { text-shadow: 0 1px 0 #000; }
+.card:hover .card-in { box-shadow: 0 8px 22px rgba(0, 0, 0, .65), 0 0 0 1px var(--fn), 0 0 18px color-mix(in srgb, var(--fn) 45%, transparent); }
 .card.deal .card-in { animation: materialise .6s calc(var(--i, 0) * 70ms) ease-out both; }
 @keyframes materialise { 0% { box-shadow: 0 0 0 2px var(--accent), 0 0 40px var(--accent); } 100% { } }
 .card.fly { z-index: 640; pointer-events: none; transition: none; } .card.fly .card-in { box-shadow: 0 0 0 2px var(--accent), 0 0 32px var(--accent); }
@@ -103,12 +121,9 @@ body.no-glitch .logo::before, body.no-glitch .logo::after { display: none; }
 .hud .lbl { color: var(--ink2); }
 .intent:not(.asset) { background: rgba(255, 77, 109, .1); }
 .intent:not(.asset) small { color: #e6c3cb; }
-.goalbar { font-size: .84rem; background: rgba(255, 176, 46, .1); border-color: rgba(255, 176, 46, .55); }
-.goalbar .gv { font-family: var(--font-num); font-size: 1.25rem; line-height: 1; color: #ffd98a; min-width: 2.4em; text-align: right; }
-.goalbar .gm { height: 10px; border: 1px solid rgba(255, 176, 46, .4); }
-.goalbar svg { color: #ffbe46; flex: none; }
-.goalbar.hot { border-color: #ffb02e; animation: none; } .goalbar.hot svg { animation: heart 1.4s ease-in-out infinite; }
-.goalbar.crit { border-color: var(--bad); animation: critbar .8s ease-in-out infinite; } .goalbar.crit svg { color: var(--bad); animation: heart .8s ease-in-out infinite; } .goalbar.crit .gv { color: #ff9aad; }
+.goalbar.hot .sb-lbl svg.i { animation: heart 1.4s ease-in-out infinite; }
+.goalbar.crit .sb-lbl svg.i { color: var(--bad); animation: heart .8s ease-in-out infinite; }
+.goalbar.crit .meter.goal { border-color: var(--bad); animation: critbar .8s ease-in-out infinite; }
 @keyframes heart { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.3); } 28% { transform: scale(1); } 42% { transform: scale(1.2); } 70% { transform: scale(1); } }
 @keyframes critbar { 50% { box-shadow: 0 0 16px rgba(255, 77, 109, .7); } }
 .target-banner { border-color: var(--accent); }
@@ -166,33 +181,30 @@ body.no-glitch .banner .bt::before, body.no-glitch .banner .bt::after { display:
 /* battle HUD: the clearance / XP bar is not a decision input during a fight (it stays on the title, map and other screens) */
 body[data-view="battle"] .topbar .clr { display: none; }
 
-/* HUD at tablet widths (761-1150, e.g. 1024x768): two slim rows so the board keeps at least 300px of height.
-   Row 1 is one strip: Resilience, Round and Feed. Row 2 is the adversary (left) beside the goal and next move (right), with goal and intent side by side.
-   The goal and intent are never hidden at these widths. */
+/* Scoreboard + HUD at tablet widths (761-1150, e.g. 1024x768) */
 @media (max-width: 1150px) {
-  .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: .35rem; }
+  .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .65rem; padding: .35rem .6rem; }
+  .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: .35rem; }
   .hud .panel { padding: .35rem .6rem; }
-  .hud-strip { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: .6rem; padding: .25rem .6rem; }
-  .hud-strip > .hud-row:first-child { flex: 1 1 auto; min-width: 0; }
-  .hud-strip > .hud-row:last-child { flex: none; gap: .5rem; }
-  .hud-adv { gap: .6rem; } .hud-adv .sigil { width: 56px; height: 56px; border-radius: 12px; } .hud-adv .nm { font-size: 1.1rem; } .hud-adv .meter.expo { height: 18px; margin-top: .3rem; }
-  .hud-next { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; }
-  .hud-next > .goalbar { flex: 1 1 200px; margin-top: 0; min-width: 0; } .hud-next > .goalbar b { white-space: normal; min-width: 0; } .hud-next > .intent { flex: 1.4 1 260px; margin-top: 0; min-width: 0; padding: .25rem .5rem; } .hud-next > .row { flex-basis: 100%; }
+  .hud-adv { gap: .55rem; } .hud-adv .sigil { width: 46px; height: 46px; border-radius: 10px; } .hud-adv .nm { font-size: 1.08rem; }
   .bottom { grid-template-columns: 112px minmax(0, 1fr) 140px; }
 }
 @media (max-width: 1150px) and (min-height: 521px) { .energy { width: 80px; height: 80px; font-size: 2.6rem; } }
 @media (max-width: 760px) {
-  .battle { padding: .35rem .4rem .3rem; gap: .35rem; }
-  .hud { grid-template-columns: 1fr; gap: .35rem; }
-  .hud > :last-child { order: -1; } .hud-adv { order: -2; }
-  .hud .panel { padding: .35rem .55rem; }
-  .hud-adv .sigil { width: 52px; height: 52px; } .hud-adv .nm { font-size: 1.05rem; } .hud-adv .sub, .hud-adv .traits, .hud-adv .mono, .hud-adv .chip { display: none; }
+  .battle { padding: .3rem .4rem .3rem; gap: .3rem; }
+  .scoreboard { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .28rem .45rem; padding: .3rem .45rem; }
+  .sb-cell { gap: .16rem; }
+  .sb-lbl { font-size: .62rem; letter-spacing: .05em; }
+  .sb-hint { font-size: .58rem; }
+  .scoreboard .clock { font-size: 1rem; }
+  .scoreboard .meter { height: 15px; }
+  .scoreboard .meter > b { font-size: .82rem; }
+  .round-pips i { width: 8px; height: 5px; }
+  .hud { grid-template-columns: 1fr; gap: .3rem; }
+  .hud .panel { padding: .3rem .5rem; }
+  .hud-adv .sigil { width: 40px; height: 40px; } .hud-adv .nm { font-size: 1rem; } .hud-adv .sub, .hud-adv .traits, .hud-adv .mono, .hud-adv .chip { display: none; }
   .hud-adv .adv-top .tl { display: none; } .hud-adv .adv-top .trait { padding: .08em .35em; }
-  .hud-me:not(:last-child) { flex-direction: row; flex-wrap: wrap; gap: .3rem .8rem; } .hud-me:not(:last-child) .hud-row:first-child { flex: 1 1 100%; }
-  .hud-next { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .35rem; } .hud-next > .goalbar, .hud-next > .intent { flex: none; margin-top: .25rem; }
-  .hud .meter, .hud-adv .meter { height: 16px; }
-  .hud-me:last-child .row:last-child { display: none; }
-  .intent:not(.asset) { margin-top: .25rem; padding: .25rem .5rem; } .goalbar { margin-top: .25rem; }
+  .intent:not(.asset) { padding: .24rem .45rem; font-size: .72rem; }
   .bottom { grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: auto auto; gap: .3rem .5rem; min-height: 0; }
   .bottom .energy-wrap { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; gap: .5rem; order: 3; }
   .bottom .energy-wrap .power { flex-direction: row; } .bottom .energy-wrap .btn.big { font-size: 1rem; padding: .5em 1.2em; }

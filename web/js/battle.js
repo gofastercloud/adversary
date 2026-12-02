@@ -184,25 +184,47 @@ export function BattleScreen() {
   const touch = matchMedia('(hover: none)').matches; const shown = sideOpen ? null : touch ? (iid || null) : preview;
 
   return html`<div class="battle" style=${`--advc:${advc}`}>
-    <div class="hud">
-      <div class="panel hud-me hud-strip">
-        <div class="hud-row"><span class="lbl">Resilience</span><div id="res-bar" class=${cx('meter res', resP < 30 ? 'low' : resP < 60 ? 'mid' : '')} ...${tip('Resilience: you lose at 0')}><i style=${`width:${resP}%`}/><b>${b.res.cur} / ${b.res.max}</b></div></div>
-        <div class="hud-row">${b.ttx ? html`<span class="lbl">Clock</span><span class="clock">${clock(b.round)}</span>` : html`<span class="clock">Round ${b.round} / ${rounds}</span>`}<span class="spacer"/><button class="btn small ghost side-toggle" onClick=${() => setSideOpen(o => !o)} aria-expanded=${sideOpen}><${Icon} n="terminal"/>Feed</button><div class="round-pips">${Array.from({ length: rounds }, (_, i) => html`<i class=${i + 1 < b.round ? 'done' : i + 1 === b.round ? 'now' : ''}/>`)}</div></div>
+    <div class="scoreboard panel" role="region" aria-label="Battle scoreboard">
+      <div class="sb-cell sb-round">
+        <div class="sb-head">
+          <span class="sb-lbl">${b.ttx ? 'Clock' : 'Round'}</span>
+          <span class="clock">${b.ttx ? clock(b.round) : `${b.round} / ${rounds}`}</span>
+          <span class="spacer"/>
+          <button class="btn small ghost side-toggle" onClick=${() => setSideOpen(o => !o)} aria-expanded=${sideOpen}><${Icon} n="terminal"/>Feed</button>
+        </div>
+        ${b.ttx
+          ? html`<div class="sb-sub">TTX · Score ${b.ttx.score}</div>`
+          : html`<div class="round-pips" aria-hidden="true">${Array.from({ length: rounds }, (_, i) => html`<i class=${i + 1 < b.round ? 'done' : i + 1 === b.round ? 'now' : ''}/>`)}</div>`}
       </div>
+      <div class="sb-cell sb-res">
+        <div class="sb-head"><span class="sb-lbl">Resilience <small class="sb-hint">(Lose at 0)</small></span></div>
+        <div id="res-bar" class=${cx('meter res', resP < 30 ? 'low' : resP < 60 ? 'mid' : '')} ...${tip('Resilience: you lose at 0')}><i style=${`width:${resP}%`}/><b>${b.res.cur} / ${b.res.max}</b></div>
+      </div>
+      <div class="sb-cell sb-goal">
+        ${b.goal
+          ? html`<${GoalMeter} b=${b} content=${content}/>`
+          : html`<div class="sb-head"><span class="sb-lbl">Adversary Goal <small class="sb-hint">(They Win)</small></span></div><div class="sb-sub">${b.ttx ? 'Tabletop exercise' : 'Training scenario'}</div>`}
+      </div>
+      <div class="sb-cell sb-expo">
+        <div class="sb-head"><span class="sb-lbl">Exposure <small class="sb-hint">(You Win)</small></span></div>
+        <div class="meter expo seg" style="--seg:${100 / b.expo.max}%" ...${tip(`Exposure: fill to ${b.expo.max} to burn the adversary’s operation and win`)}><i style=${`width:${exP}%`}/><b>${b.expo.cur} / ${b.expo.max}</b></div>
+      </div>
+    </div>
+
+    <div class="hud">
       <div class="panel hud-adv glow" style=${`--accent:${advc}`}>
         <button type="button" class="adv-open adv-sigil" aria-label=${'Open the dossier for ' + b.adv.name} onClick=${dossier} ...${tip(`Dossier: ${adv.role || ''}${adv.motive ? ' · ' + adv.motive : ''}. Click for procedures and sources.`)}><${Sigil} id=${b.adv.id} color=${advc} icon=${adv.icon || 'hood'}/></button>
         <div class="adv-info">
           <div class="adv-top"><button type="button" class="adv-open nm" aria-label=${'Open the dossier for ' + b.adv.name} onClick=${dossier}>${b.adv.name}</button><span class=${'tier-badge t' + b.adv.tier}>${content.tuning.adversary.tiers[b.adv.tier].name}</span>${traits.length ? html`<span class="trait" tabIndex="0" aria-label=${'Traits: ' + traits.map(t => t.name).join(', ')} ...${traitTip}><${Icon} n="sparkles"/><span class="tl">${traits[0].name}${traits.length > 1 ? ` +${traits.length - 1}` : ''}</span></span>` : null}</div>
-          <div class=${cx('meter expo seg')} style="--seg:${100 / b.expo.max}%"><i style=${`width:${exP}%`}/><b>EXPOSURE ${b.expo.cur} / ${b.expo.max} (you win at ${b.expo.max})</b></div></div>
+          ${adv.role && html`<div class="sub">${adv.role}</div>`}
+        </div>
       </div>
       <div class="panel hud-me hud-next">
-        ${b.goal && html`<${GoalMeter} b=${b} content=${content}/>`}
         <div class=${cx('intent', intent?.level < 1 && 'hidden-intent')}>
           <${Icon} n=${TACTIC_ICON[intent?.tactic] || 'circle-help'} cls="lg"/>
           <div><div class="iv">${intent ? (intent.level >= 1 ? `${intent.tech} ${intent.name}` : 'Next move hidden') : 'No move planned'}</div>
           <small>${!intent ? '' : intent.level >= 1 ? `${tname(content, intent.tactic)}${intent.level >= 2 && intent.asset ? ' → ' + b.assets.find(a => a.id === intent.asset)?.name : ''}${intent.level >= 3 ? ` · ${intent.stride} · power ${intent.power}` : ''}${intent.origin === 'baseline' ? ' · baseline tradecraft' : intent.origin === 'signature' ? ' · signature' : intent.origin === 'assessed' ? ' · assessed intent' : ''}` : `Tactic: ${tname(content, intent.tactic)}. Identify cards and relics reveal the technique, then the target.`}</small></div>
           <span class="spacer"/><div class="fid" ...${tip('Intel level: how much of the adversary’s next move you can see. Identify cards, relics and Assume Breach raise it.')}>${[1, 2, 3].map(i => html`<i class=${i <= (intent?.level || 0) ? 'on' : ''}/>`)}</div></div>
-        ${b.ttx && html`<div class="row"><span class="dimmer" style="font-size:.74rem">TTX · score ${b.ttx.score}</span></div>`}
       </div>
     </div>
 
@@ -279,5 +301,8 @@ function BattleEnd({ b, content, run }) {
 
 function GoalMeter({ b, content }) {
   const G = b.goal, d = content.tuning.goals[G.kind]; const pct = Math.min(100, Math.round(100 * G.prog / G.need));
-  return html`<div class=${cx('goalbar', pct >= 60 && 'hot', pct >= 85 && 'crit')} role="meter" aria-label=${'Adversary goal: ' + d.name} aria-valuemin="0" aria-valuemax=${G.need} aria-valuenow=${+G.prog.toFixed(1)} ...${tip(d.how + ' ' + d.blurb)}><${Icon} n=${d.icon}/><b>Goal: ${d.name}<small>(they win at ${G.need})</small></b><div class="gm"><i style=${`width:${pct}%`}/></div><span class="gv">${+G.prog.toFixed(1)}/${G.need}</span></div>`;
+  return html`<div class=${cx('goalbar', pct >= 60 && 'hot', pct >= 85 && 'crit')} role="meter" aria-label=${'Adversary goal: ' + d.name} aria-valuemin="0" aria-valuemax=${G.need} aria-valuenow=${+G.prog.toFixed(1)} ...${tip(`${d.name} (They Win at ${G.need}): ${d.how} ${d.blurb}`)}>
+    <div class="sb-head"><span class="sb-lbl"><${Icon} n=${d.icon}/>${d.name} <small class="sb-hint">(They Win)</small></span></div>
+    <div class="meter goal"><i style=${`width:${pct}%`}/><b>${+G.prog.toFixed(1)} / ${G.need}</b></div>
+  </div>`;
 }

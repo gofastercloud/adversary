@@ -5,7 +5,7 @@ import { playBattle, starterDeck } from '../scripts/lib/bot.mjs';
 import { playRun } from '../scripts/lib/runbot.mjs';
 import * as B from '../engine/battle.js';
 import * as R from '../engine/run.js';
-import { evaluate, emptyProfile, clearanceOf, matches, recordDaily, dailiesCompleted } from '../engine/achievements.js';
+import { evaluate, emptyProfile, freshProfile, clearanceOf, matches, recordDaily, dailiesCompleted } from '../engine/achievements.js';
 import { resolveRef } from '../engine/refs.js';
 import { validateAll } from '../scripts/validate-content.mjs';
 
@@ -297,4 +297,15 @@ test('APRA standards resolve to their own pages, other apra ids to the landing p
   assert.equal(resolveRef('apra:cps234').url, 'https://www.apra.gov.au/standards/cps-234');
   assert.equal(resolveRef('apra:cps230').url, 'https://www.apra.gov.au/standards/cps-230');
   assert.ok(resolveRef('apra:overview').url.startsWith('https://www.apra.gov.au/'));
+});
+
+test('freshProfile unlocks all 3 starter doctrines by default without duplicating on achievement unlock', () => {
+  const p = freshProfile();
+  assert.deepEqual(p.unlocks.doctrines, ['architect', 'hunter', 'phoenix']);
+  assert.deepEqual(emptyProfile().unlocks.doctrines, ['architect', 'hunter', 'phoenix']);
+  const { profile } = evaluate(content, p, {}, [
+    { t: 'battle_end', won: true, resLost: 0, adv: 'G1017', type: 'boss', tier: 3, rounds: 4, how: 'evicted', jewelSafe: true, reveals: 5, noReveal: false }
+  ]);
+  assert.equal(new Set(profile.unlocks.doctrines).size, profile.unlocks.doctrines.length);
+  assert.deepEqual(profile.unlocks.doctrines.slice(0, 3), ['architect', 'hunter', 'phoenix']);
 });

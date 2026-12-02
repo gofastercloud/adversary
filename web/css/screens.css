@@ -94,3 +94,30 @@
 
 .goalbrief { margin: .6rem 0; padding: .5rem .7rem; border-left: 3px solid #ffbe46; background: rgba(255, 190, 70, .07); font-size: .86rem; }
 .goalbrief svg { vertical-align: -3px; color: #ffbe46; }
+
+/* phosphor-CRT artwork framing */
+.art-wrap.art-crt { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--art, var(--accent)) 45%, transparent); background: #030b07; box-shadow: 0 12px 32px rgba(0, 0, 0, .65), 0 0 24px color-mix(in srgb, var(--art, var(--accent)) 18%, transparent); }
+.art-wrap.art-crt::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, .48) 100%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
+body.no-crt .art-wrap.art-crt::after { display: none; }
+.art-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.art-wrap.art-breach { --art: var(--bad); }
+.art-wrap.art-victory { --art: var(--good); }
+.art-wrap.art-adversary { --art: var(--advc, var(--accent)); }
+.art-wrap.art-defender, .art-wrap.art-analyst { --art: var(--accent2); }
+.title-row .art-wrap.art-hero { max-width: 580px; aspect-ratio: 16 / 9; justify-self: end; }
+.setup-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.setup-head .art-wrap.art-setup { position: static; width: 140px; aspect-ratio: 4 / 3; flex: none; opacity: 1; pointer-events: auto; }
+.art-wrap.art-brief { width: 200px; max-width: 100%; aspect-ratio: 4 / 3; }
+.art-wrap.art-result { width: min(440px, 100%); aspect-ratio: 16 / 9; flex: none; }
+.levelup > div { width: min(420px, 92vw); padding: 1.4rem 1.6rem; border-radius: 14px; background: rgba(2, 10, 6, .94); border: 1px solid var(--line2); box-shadow: var(--shadow), var(--glow); }
+.levelup .art-wrap.art-sm { max-width: 260px; width: min(260px, 72vw); aspect-ratio: 4 / 3; margin: 0 auto .7rem; }
+@media (max-width: 860px) {
+  .title-row .art-wrap.art-hero { justify-self: center; max-width: min(440px, 100%); }
+}
+@media (max-width: 760px) {
+  .setup-head .art-wrap.art-setup { display: block; width: 96px; }
+  .brief .art-wrap.art-brief { width: 180px; }
+}
+@media (max-width: 500px) {
+  .title-row .art-wrap.art-hero { max-width: min(350px, 100%); }
+}

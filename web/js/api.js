@@ -1,6 +1,13 @@
 // Backend client. Everything degrades gracefully offline: the game is fully playable without the API.
 let cfg = { apiBase: '/api' };
-export async function initApi() { try { cfg = await (await fetch('config.json', { cache: 'no-cache' })).json(); } catch { /* local */ } }
+export async function initApi() {
+  try {
+    const r = await fetch('config.json', { cache: 'no-cache' });
+    if (r?.ok === false) return;
+    const next = await r.json();
+    if (next && typeof next === 'object' && !Array.isArray(next)) cfg = next;
+  } catch { /* local */ }
+}
 const LS = 'adversary.player.v1';
 export function player() {
   try { const p = JSON.parse(localStorage.getItem(LS)); if (p?.id && p?.secret) return p; } catch { /* ignore */ }
@@ -11,6 +18,7 @@ export function player() {
 }
 export function setHandle(h) { const p = player(); p.handle = String(h).replace(/[^\w .\-]/g, '').slice(0, 20) || p.handle; try { localStorage.setItem(LS, JSON.stringify(p)); } catch { /* ignore */ } return p; }
 async function call(path, { method = 'GET', body, auth = false, timeout = 8000 } = {}) {
+  if (!cfg?.apiBase) return { ok: false, error: 'offline' };
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeout);
   try {
     const p = player();

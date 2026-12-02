@@ -43,7 +43,7 @@ export function Title() {
     <div class="title-main">
     <div class="logo" data-t="ADVERSARY">ADVERSARY</div>
     <div class="tagline"><${Typed} text="Threat modelling // Blue team // Card battler" cps=${60} keep=${true}/></div>
-    <div class="title-row"><${Art} kind="hacker" cls="art-title"/>
+    <div class="title-row"><${Art} kind="hero" cls="art-title art-hero"/>
     <div class="menu">
       ${s.saved && html`<button class="btn good big pulse" onClick=${async () => { unlock(); if (!(await app.resumeRun())) return; }}><${Icon} n="play"/>Continue run</button>`}
       ${tut && html`<button class="btn primary big" onClick=${() => app.goto('tutorial')}><${Icon} n="graduation-cap"/>Tutorial</button>`}
@@ -69,7 +69,7 @@ export function Setup() {
   useEffect(() => { let live = true; fetch(`content/packs/${scn}.json?v=${man.version}`).then(r => r.json()).then(p => live && setOrg(p)); return () => { live = false; }; }, [scn]);
   const D = core.doctrines.doctrines;
   const start = async () => { unlock(); sfx.turn(); await app.startRun({ scenario: scn, doctrine: doc, assurance: as, seed: seed.trim() || undefined }); };
-  return html`<div class="screen setup"><${Art} kind="analyst" cls="art-setup"/><div class="row"><button class="btn ghost small" onClick=${() => app.goto('title')}><${Icon} n="chevron-right" cls="" style="transform:rotate(180deg)"/>Back</button><h2>New run</h2></div>
+  return html`<div class="screen setup"><div class="setup-head"><div class="row"><button class="btn ghost small" onClick=${() => app.goto('title')}><${Icon} n="chevron-right" cls="" style="transform:rotate(180deg)"/>Back</button><h2>New run</h2></div><${Art} kind="defender" cls="art-setup"/></div>
     <h3 class="dim">1 · Scenario — whose network are you defending?</h3>
     <div class="picker">${man.scenarios.map(x => html`<button class=${cx('pick', scn === x.id && 'on')} style=${`--c:${x.theme.accent}`} onClick=${() => { sfx.click(); setScn(x.id); }}><h3><span class="pk-ic"><${Icon} n=${x.icon}/></span>${x.name}</h3><p>${x.tagline}</p><p class="dimmer">${x.org || ''}</p></button>`)}</div>
     ${org && html`<div class="panel" style="padding:.9rem 1.1rem"><b>${org.org.name}</b> — ${org.org.sector}<p class="dim" style="margin:.4em 0">${org.org.brief}</p><div class="row wrap">${org.org.regimes.map(r => html`<span class="chip" title=${r.note}><${Icon} n="gavel"/>${r.name}</span>`)}</div></div>`}
@@ -112,8 +112,10 @@ export function Settings() {
   return html`<div class="screen setup settings"><div class="row"><button class="btn ghost small" onClick=${() => app.goto(s.run ? 'run' : 'title')}>Back</button><h2>Settings</h2></div>
     <div class="panel" style="padding:1rem 1.2rem;max-width:640px">
       ${live && html`<div class="setgroup"><h3>This battle</h3><p>Forfeits this battle and ends the run.</p><button class="btn bad small" onClick=${abandon}>Abandon run</button></div>`}
-      <label>Volume <input type="range" min="0" max="1" step=".05" value=${st.volume} onInput=${e => set({ volume: +e.target.value })}/><span>${Math.round(st.volume * 100)}%</span></label>
-      <label><input type="checkbox" checked=${st.mute} onChange=${e => set({ mute: e.target.checked })}/> Mute</label>
+      <label>SFX volume <input type="range" min="0" max="1" step=".05" value=${st.volume} onInput=${e => { unlock(); set({ volume: +e.target.value }); }}/><span>${Math.round(st.volume * 100)}%</span></label>
+      <label><input type="checkbox" checked=${st.mute} onChange=${e => { unlock(); set({ mute: e.target.checked }); }}/> Mute SFX</label>
+      <label>Music volume <input type="range" min="0" max="1" step=".05" value=${st.musicVolume ?? 0.35} onInput=${e => { unlock(); set({ musicVolume: +e.target.value }); }}/><span>${Math.round((st.musicVolume ?? 0.35) * 100)}%</span></label>
+      <label><input type="checkbox" checked=${!!st.musicMute} onChange=${e => { unlock(); set({ musicMute: e.target.checked }); }}/> Mute music</label>
       <label><input type="checkbox" checked=${st.crt} onChange=${e => set({ crt: e.target.checked })}/> CRT scanlines & vignette</label>
       <label><input type="checkbox" checked=${st.rain} onChange=${e => set({ rain: e.target.checked })}/> Digital rain background</label>
       <label><input type="checkbox" checked=${st.motion} onChange=${e => set({ motion: e.target.checked })}/> Animation (moving rain, card flourishes, typing, effects)</label>

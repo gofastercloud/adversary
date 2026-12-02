@@ -15,7 +15,7 @@ const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 export const S = () => store.get();
 
 const prefersReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const DEFAULT_SETTINGS = { volume: 0.5, mute: false, crt: true, motion: !prefersReduced, shake: !prefersReduced, rain: true, glitch: true, typing: true, bg: 'medium', hints: true, handle: null, tutorialSeen: false };
+export const DEFAULT_SETTINGS = { volume: 0.5, mute: false, musicVolume: 0.35, musicMute: false, crt: true, motion: !prefersReduced, shake: !prefersReduced, rain: true, glitch: true, typing: true, bg: 'medium', hints: true, handle: null, tutorialSeen: false };
 
 export async function boot() {
   await api.initApi();
@@ -37,7 +37,7 @@ export async function boot() {
 }
 
 export function applySettings(s) {
-  setAudio({ volume: s.volume, mute: s.mute });
+  setAudio({ volume: s.volume, mute: s.mute, musicVolume: s.musicVolume, musicMute: s.musicMute });
   document.body.classList.toggle('no-crt', !s.crt);
   document.body.classList.toggle('no-motion', !s.motion);
   document.body.classList.toggle('no-glitch', !s.glitch || !s.motion);

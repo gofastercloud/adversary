@@ -1,0 +1,228 @@
+{
+  "name": "adversary-demo",
+  "mode": "browser",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "color_scheme": "dark",
+  "cursor": true,
+  "poster_time": 4.5,
+  "frame": {
+    "preset": "midnight",
+    "padding": 36,
+    "radius": 14,
+    "shadow": true,
+    "window_bar": false
+  },
+  "narration": {
+    "model": "fal-ai/elevenlabs/tts/eleven-v3",
+    "voice": "Charlie",
+    "speed": 1.0,
+    "pad_steps": true,
+    "gap_ms": 300,
+    "volume": 1.0
+  },
+  "music": {
+    "prompt": "dark cyber-tactical synthwave instrumental trailer underscore, subtle pulsing bassline, crisp minimal electronic percussion, tense atmospheric pads, 108 bpm, no vocals, no lyrics",
+    "model": "fal-ai/elevenlabs/music/v2.5",
+    "duration_sec": 68,
+    "volume": 0.16,
+    "duck_db": -12.0,
+    "fade_in": 1.0,
+    "fade_out": 1.8
+  },
+  "captions": {
+    "burn_in": false,
+    "max_chars": 48
+  },
+  "scenes": [
+    {
+      "name": "gameplay-flow",
+      "mode": "browser",
+      "transition": {
+        "type": "dissolve",
+        "duration": 0.5
+      },
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:5174/",
+          "wait_until": "networkidle"
+        },
+        {
+          "action": "wait_for",
+          "selector": ".art-hero",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".art-hero",
+          "steps": 16,
+          "after_ms": 350,
+          "highlight": {
+            "selector": ".art-hero",
+            "style": "callout",
+            "color": "#00ff9c",
+            "border_width": 3,
+            "duration_ms": 2200
+          },
+          "narrate": "Every breach starts quietly. Meet ADVERSARY, a blue-team deckbuilder built on real threat intelligence."
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('New run')",
+          "steps": 14,
+          "pre_ms": 100,
+          "after_ms": 400
+        },
+        {
+          "action": "wait_for",
+          "selector": ".setup .picker",
+          "state": "visible"
+        },
+        {
+          "action": "click",
+          "selector": ".setup .picker button:has-text('Banking')",
+          "steps": 14,
+          "after_ms": 450,
+          "narrate": "Choose from seven Australian industry packs, from banking and cloud to critical utilities."
+        },
+        {
+          "action": "click",
+          "selector": ".setup .picker button:has-text('Enterprise IT')",
+          "steps": 14,
+          "after_ms": 400
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('Begin operation')",
+          "steps": 14,
+          "after_ms": 500
+        },
+        {
+          "action": "wait_for",
+          "selector": ".node.avail",
+          "state": "visible"
+        },
+        {
+          "action": "click",
+          "selector": ".node.avail",
+          "steps": 14,
+          "after_ms": 600
+        },
+        {
+          "action": "wait_for",
+          "selector": ".brief",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".art-brief",
+          "steps": 16,
+          "after_ms": 400,
+          "highlight": {
+            "selector": ".art-brief",
+            "style": "spotlight",
+            "dim_opacity": 0.45,
+            "duration_ms": 2000
+          },
+          "narrate": "Study real MITRE ATT&CK kill chains and check whether your deck covers their mitigations."
+        },
+        {
+          "action": "eval",
+          "script": "document.querySelector('.brief button.primary')?.scrollIntoView({ block: 'center' })",
+          "after_ms": 200
+        },
+        {
+          "action": "click",
+          "selector": ".brief button.primary",
+          "steps": 14,
+          "after_ms": 600
+        },
+        {
+          "action": "wait_for",
+          "selector": ".battle .hand .card",
+          "state": "visible"
+        },
+        {
+          "action": "hover",
+          "selector": ".hud-adv",
+          "steps": 16,
+          "after_ms": 350,
+          "zoom": {
+            "selector": ".hud-adv",
+            "scale": 1.38,
+            "ease_ms": 350,
+            "duration_ms": 2000
+          },
+          "narrate": "Track adversary intent in real time, then raise exposure to evict them before they breach."
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const c = document.querySelector('.hand .card.playable'); if (c) c.click(); })()",
+          "after_ms": 550,
+          "narrate": "Deploy NIST CSF controls and STRIDE wards directly onto your exposed assets."
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const t = document.querySelector('.asset.targetable'); if (t) { t.click(); } else { const s = document.querySelector('.hand .card.selected'); if (s) s.click(); } })()",
+          "after_ms": 700
+        },
+        {
+          "action": "eval",
+          "script": "(() => { const c = document.querySelector('.hand .card.playable'); if (c) { c.click(); setTimeout(() => { const t = document.querySelector('.asset.targetable'); if (t) t.click(); else { const s = document.querySelector('.hand .card.selected'); if (s) s.click(); } }, 350); } })()",
+          "after_ms": 900
+        },
+        {
+          "action": "click",
+          "selector": ".energy-wrap button.good",
+          "steps": 14,
+          "after_ms": 1400,
+          "narrate": "End your turn and test your architecture against live intrusion techniques."
+        }
+      ]
+    },
+    {
+      "name": "modes-and-cta",
+      "mode": "browser",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:5174/",
+          "wait_until": "networkidle"
+        },
+        {
+          "action": "wait_for",
+          "selector": ".menu",
+          "state": "visible"
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('Tabletop exercises')",
+          "steps": 14,
+          "after_ms": 500,
+          "narrate": "Practise scripted tabletop exercises with timed executive injects and real campaign objectives."
+        },
+        {
+          "action": "hover",
+          "selector": ".setup .picker .pick",
+          "steps": 16,
+          "after_ms": 400
+        },
+        {
+          "action": "click",
+          "selector": "button:has-text('Back')",
+          "steps": 12,
+          "after_ms": 350
+        },
+        {
+          "action": "hover",
+          "selector": ".art-hero",
+          "steps": 16,
+          "after_ms": 1400,
+          "narrate": "Play free in your browser with zero install. Defend the network in ADVERSARY."
+        }
+      ]
+    }
+  ]
+}

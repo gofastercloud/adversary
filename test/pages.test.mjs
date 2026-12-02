@@ -13,6 +13,11 @@ const DEMO_FILES = [
   'adversary-demo.png',
   'adversary-demo.vtt',
   'adversary-demo.srt',
+  'adversary-tutorial.mp4',
+  'adversary-tutorial.webm',
+  'adversary-tutorial.png',
+  'adversary-tutorial.vtt',
+  'adversary-tutorial.srt',
 ];
 
 const ART_FILES = [
@@ -121,6 +126,24 @@ test('showcase index.html has strict CSP, zero inline scripts, Play CTA to Cloud
   assert.ok(html.includes('type="video/mp4"'), 'missing mp4 MIME type');
   assert.ok(/<track\b[^>]*kind="captions"[^>]*src="assets\/demo\/adversary-demo\.vtt"[^>]*srclang="en"[^>]*label="English"[^>]*default/i.test(html), 'missing VTT captions track');
 
+  // 120-second How-to-Play tutorial section, nav link, hero CTA, video, and 5-step chapter guide
+  assert.ok(/<nav\b[^>]*>[\s\S]*href="#tutorial"[\s\S]*<\/nav>/i.test(html), 'primary nav missing #tutorial link');
+  assert.ok(/<div class="hero-actions">[\s\S]*href="#tutorial"[\s\S]*<\/div>/i.test(html), 'hero actions missing #tutorial CTA');
+  assert.ok(/<section\b[^>]*id="tutorial"[^>]*>/i.test(html), 'missing #tutorial section');
+  assert.ok(/<video\b[^>]*\bcontrols\b[^>]*\bplaysinline\b[^>]*\bpreload="metadata"[^>]*\bposter="assets\/demo\/adversary-tutorial\.png"/i.test(html), 'tutorial video tag missing required attributes');
+  assert.ok(html.includes('src="assets/demo/adversary-tutorial.webm"'), 'missing tutorial webm source');
+  assert.ok(html.includes('src="assets/demo/adversary-tutorial.mp4"'), 'missing tutorial mp4 source');
+  assert.ok(/<track\b[^>]*kind="captions"[^>]*src="assets\/demo\/adversary-tutorial\.vtt"[^>]*srclang="en"[^>]*label="English"[^>]*default/i.test(html), 'missing tutorial VTT captions track');
+  for (const chapter of [
+    'Setup &amp; Doctrines',
+    'Campaign Intel &amp; Briefing',
+    'Wards &amp; Retain 1',
+    'Detection &amp; SOAR Cascade',
+    'Post-Incident Hardening Mods',
+  ]) {
+    assert.ok(html.includes(chapter), `missing tutorial chapter: ${chapter}`);
+  }
+
   // Footer requirements
   assert.ok(html.includes('https://github.com/gofastercloud/adversary'), 'missing GitHub repo link');
   assert.ok(html.includes('ATT&amp;CK®') || html.includes('ATT&CK®'), 'missing MITRE ATT&CK trademark notice');
@@ -143,6 +166,8 @@ test('docs/PAGES.md documents local preview, build:pages, custom domain, game UR
   assert.ok(existsSync(docPath), 'missing docs/PAGES.md');
   const md = readFileSync(docPath, 'utf8');
   assert.ok(md.includes('npm run build:pages'), 'docs/PAGES.md missing build:pages command');
+  assert.ok(md.includes('adversary-demo.{mp4,webm,png,vtt,srt}'), 'docs/PAGES.md missing 60s demo asset list');
+  assert.ok(md.includes('adversary-tutorial.{mp4,webm,png,vtt,srt}'), 'docs/PAGES.md missing 120s tutorial asset list');
   assert.ok(md.includes('adversary.davebarton.cc'), 'docs/PAGES.md missing showcase custom domain');
   assert.ok(md.includes('https://adversary-game.davebarton.cc'), 'docs/PAGES.md missing game URL');
   assert.ok(md.includes('.github/workflows/pages.yml'), 'docs/PAGES.md missing workflow path');

@@ -20,7 +20,8 @@ npm run build:pages
 `scripts/build-pages.mjs` assembles `dist/pages/` with:
 
 - `index.html`, `styles.css`, and `app.js` copied from `site/`
-- Narrated 60-second demo video, poster, and captions in `assets/demo/` (`adversary-demo.{mp4,webm,png,vtt,srt}`)
+- Narrated 60-second demo trailer, poster, and captions in `assets/demo/` (`adversary-demo.{mp4,webm,png,vtt,srt}`)
+- Narrated 120-second How-to-Play tutorial video, poster, and captions in `assets/demo/` (`adversary-tutorial.{mp4,webm,png,vtt,srt}`)
 - Artwork (`assets/art/*.webp`), audio previews (`assets/audio/*.mp3`), and self-hosted fonts (`assets/fonts/*.woff2`) copied from `web/`
 - `CNAME` containing `adversary.davebarton.cc`
 - `.nojekyll` (empty file) so GitHub Pages serves static assets directly without Jekyll processing

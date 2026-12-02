@@ -27,4 +27,25 @@ body.flash::before { content: ''; position: fixed; inset: 0; z-index: 880; backg
 .shake-x { animation: shake .4s; } .pop { animation: popin .4s var(--ease); } @keyframes popin { from { transform: scale(.6); opacity: 0; } }
 .glowtext { text-shadow: 0 0 14px currentColor; }
 .combo { position: fixed; right: 3vw; top: 38%; z-index: 662; font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; color: #ffd23d; text-shadow: 0 0 20px #ff9f43, 3px 3px 0 #000; animation: combo 1.6s ease-out forwards; transform-origin: right center; pointer-events: none; } .combo small { display: block; font-size: .45em; letter-spacing: .3em; color: #fff; } @keyframes combo { 0% { transform: scale(.3) rotate(8deg); opacity: 0; } 15% { transform: scale(1.3) rotate(-4deg); opacity: 1; } 70% { transform: scale(1) rotate(-2deg); opacity: 1; } 100% { transform: scale(1) translateY(-30px); opacity: 0; } }
+.combo-stack { position: fixed; top: 108px; right: 16px; z-index: 664; display: flex; flex-direction: column; gap: .45rem; max-width: min(440px, calc(100vw - 24px)); pointer-events: none; }
+.combo-callout { --cb: var(--accent); display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .45rem; padding: .5rem .8rem; border-radius: 8px; background: rgba(3, 10, 8, .97); border: 1px solid color-mix(in srgb, var(--cb) 65%, #000); border-left: 3px solid var(--cb); box-shadow: 0 8px 24px rgba(0, 0, 0, .72); animation: combocallout 2.75s var(--ease) forwards; }
+.combo-callout[data-combo-id="zero_trust_triad"] { --cb: var(--good); }
+.combo-callout[data-combo-id="soar_cascade"] { --cb: var(--info); }
+.combo-callout[data-combo-id="immutable_recovery"] { --cb: var(--warn); }
+.combo-callout .cc-title { font-family: var(--font-display); font-weight: 700; font-size: .92rem; letter-spacing: .08em; color: var(--cb); }
+.combo-callout .cc-note { font-family: var(--font-mono); font-size: .82rem; color: var(--ink); }
+@keyframes combocallout { 0% { transform: translateX(24px); opacity: 0; } 12% { transform: translateX(0); opacity: 1; } 84% { transform: translateX(0); opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@media (max-width: 760px) { .combo-stack { left: 12px; right: 12px; top: 58px; max-width: none; } .combo-callout { padding: .42rem .65rem; } .combo-callout .cc-title { font-size: .84rem; } .combo-callout .cc-note { font-size: .78rem; } }
+
+/* SOAR Cascade armed indicator on hand respond cards */
+.card.soar-armed .card-art { order: 1; }
+.card.soar-armed .card-name { order: 2; }
+.card.soar-armed .soar-badge { order: 3; margin: 0 2px 2px; padding: 0 4px; border-radius: 4px; background: rgba(7, 29, 44, .92); border: 1px solid color-mix(in srgb, var(--info) 72%, #000); font-family: var(--font-mono); font-size: 8.5px; line-height: 1.35; font-weight: 700; letter-spacing: .04em; color: #b8f6ff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.soar-armed .card-type { order: 4; }
+.card.soar-armed .card-text { order: 5; }
+.card.soar-armed .card-foot { order: 6; }
+.card.soar-armed .card-in { border-color: color-mix(in srgb, var(--info) 85%, #fff); box-shadow: 0 0 0 1px color-mix(in srgb, var(--info) 65%, transparent), 0 8px 22px rgba(58, 214, 255, .24); }
+.card.soar-armed .cost.disc { background: radial-gradient(circle at 35% 30%, #8ff3ff, #0c5f7d 72%); border-color: var(--info); color: #fff; text-shadow: 0 1px 2px #04121d; box-shadow: 0 0 10px rgba(58, 214, 255, .65); }
+@media (max-width: 760px) { .card.soar-armed .soar-badge { font-size: 7.5px; padding: 0 3px; margin-bottom: 2px; } }
+@media (max-height: 520px) { .card.soar-armed .soar-badge { font-size: 7px; padding: 0 2px; margin-bottom: 1px; } }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(255,84,112,0) } 50% { box-shadow: 0 0 14px rgba(255,84,112,.7) } }

@@ -81,7 +81,34 @@ export function flash(color = '#fff') { if (!motionOK()) return; document.body.s
 let combosHeld = false;
 /** The tutorial holds combo banners (e.g. QUICK RESPONSE) so they do not stack on its coach; app.js switches it. */
 export const holdCombos = (on) => { combosHeld = !!on; };
-export function combo(text, sub) { if (combosHeld) return; const root = fxRoot(); if (!root) return; const el = document.createElement('div'); el.className = 'combo'; el.innerHTML = `${text}<small>${sub || ''}</small>`; root.appendChild(el); setTimeout(() => el.remove(), 1700); }
+export function combo(text, sub) {
+  if (combosHeld) return;
+  const root = fxRoot(); if (!root) return;
+  const el = document.createElement('div'); el.className = 'combo';
+  el.append(document.createTextNode(text || ''));
+  if (sub) { const sm = document.createElement('small'); sm.textContent = sub; el.appendChild(sm); }
+  root.appendChild(el); setTimeout(() => el.remove(), 1700);
+}
+export function comboCallout({ id, name, note } = {}) {
+  if (combosHeld) return;
+  const root = fxRoot(); if (!root) return;
+  let stack = root.querySelector('.combo-stack');
+  if (!stack) { stack = document.createElement('div'); stack.className = 'combo-stack'; root.appendChild(stack); }
+  const el = document.createElement('div');
+  el.className = 'combo-callout';
+  el.setAttribute('role', 'status');
+  if (id) el.dataset.comboId = id;
+  const title = document.createElement('span'); title.className = 'cc-title';
+  title.textContent = `⚡ ${(name || 'Combo').toUpperCase()}`;
+  el.appendChild(title);
+  if (note) {
+    const desc = document.createElement('span'); desc.className = 'cc-note';
+    desc.textContent = `— ${note}`;
+    el.appendChild(desc);
+  }
+  stack.appendChild(el);
+  setTimeout(() => { el.remove(); if (!stack.childElementCount) stack.remove(); }, 2800);
+}
 /** Boss entrance: rain surge, glitch tear, big shake and a decrypting banner. */
 export function bossEntrance(name, kicker = 'APEX ADVERSARY DETECTED') { surge(3200); flashBg(0.9); glitchScreen(1000, '#ff2e6e'); shake(true); banner(kicker, name, '#ff2e6e', 2600); }
 export const centerOf = (el) => { if (!el) return { x: innerWidth / 2, y: innerHeight / 2 }; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };

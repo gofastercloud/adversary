@@ -15,8 +15,6 @@
     "dev": "node scripts/dev-server.mjs",
     "sim": "node scripts/simulate.mjs",
     "links": "node scripts/check-links.mjs",
-    "synth": "npm run build && npm --prefix infra run synth",
-    "deploy": "npm run build && npm --prefix infra run deploy",
     "data": "node scripts/build-attack-data.mjs && node scripts/build-custom-adversaries.mjs && node scripts/build-mapping-data.mjs && node scripts/build-flows.mjs && node scripts/build-baseline.mjs",
     "local:table": "node scripts/lib/local-table.mjs",
     "dev:ddb": "DYNAMODB_ENDPOINT=http://localhost:8000 TABLE_NAME=adversary node scripts/dev-server.mjs",

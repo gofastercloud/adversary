@@ -5,7 +5,7 @@ import { logLine, whySummary } from './eventlog.js';
 import * as B from '../../engine/battle.js';
 import { describeCard } from '../../engine/describe.js';
 import { sfx } from './audio.js';
-import { burst, glyphBurst, ripple, glitchScreen, flyClone, accessBanner, bossEntrance, floater, stamp, banner, shake, flash, combo, centerOf, assetEl, confetti, motionOK } from './fx.js';
+import { burst, glyphBurst, ripple, glitchScreen, flyClone, accessBanner, bossEntrance, floater, stamp, banner, shake, flash, combo, comboCallout, centerOf, assetEl, confetti, motionOK } from './fx.js';
 import { flashBg } from './bg.js';
 import { tutAllows, tutAllowsEnd } from './docs.js';
 import { Count, Decrypt } from './term.js';
@@ -42,7 +42,11 @@ export function BattleScreen() {
   const dragRef = useRef(null);
 
   // ── log
-  const addLog = (evs, bb = b) => setLog(l => [...l, ...evs.map(e => logLine(content, bb, e)).filter(Boolean)].slice(-80));
+  const comboLog = (bb, e) => {
+    const aName = e.asset ? (bb.assets.find(a => a.id === e.asset)?.name || e.asset) : '';
+    return { t: clock(bb.round), cls: 'good', text: `⚡ ${(e.name || 'Combo').toUpperCase()} — ${e.note || ''}${aName ? ` (${aName})` : ''}`, refs: [] };
+  };
+  const addLog = (evs, bb = b) => setLog(l => [...l, ...evs.map(e => (e.t === 'combo' ? comboLog(bb, e) : logLine(content, bb, e))).filter(Boolean)].slice(-80));
   useEffect(() => { if (b.round === 1 && !log.length) addLog([{ t: 'round', n: 1 }]); }, []);
   useEffect(() => { const t = run.node?.type; if (b.round !== 1 || (t !== 'boss' && t !== 'elite')) return; const id = setTimeout(() => { bossEntrance(b.adv.name.toUpperCase(), t === 'boss' ? 'APEX ADVERSARY DETECTED' : 'ELITE INTRUSION SET'); sfx.stinger(); }, 450); return () => clearTimeout(id); }, []);
   const logRef = useRef(); useEffect(() => { if (logRef.current) logRef.current.scrollTop = 1e9; }, [log]);
@@ -91,6 +95,7 @@ export function BattleScreen() {
         case 'disabled': floater('DISABLED', at.x, at.y - 20, '#ff9f43'); sfx.error(); break;
         case 'phase': banner('PHASE SHIFT', e.name, '#ff2e6e', 1800); sfx.stinger(); shake(true); break;
         case 'inject': banner('INJECT', e.title, '#f5c542', 1800); sfx.stinger(); break;
+        case 'combo': comboCallout(e); sfx.secret?.(); if (e.asset) { const col = e.id === 'immutable_recovery' ? '#ffb02e' : '#00ff9c'; ripple(at.x, at.y, { color: col, size: 210, ms: 750, square: true }); burst(at.x, at.y, { colors: [col, '#ffd23d', '#fff'], n: 16, speed: 210 }); } break;
         case 'res': if (e.n < 0) { const hp = document.getElementById('res-bar'); const p = centerOf(hp); floater(String(e.n), p.x, p.y + 20, '#ff5470'); } break;
         default: break;
       }
@@ -244,7 +249,13 @@ export function BattleScreen() {
       </div>
     </div>
 
-    ${shown && b.cards[shown] && html`<div class=${cx('card-preview', touch && 'sheet')} aria-hidden="true"><${Card} content=${content} def=${content.cards[b.cards[shown].id]} ml=${b.cards[shown].ml} cost=${B.cardCost(content, b, shown)} tiltOn=${false} cls="big-preview"/></div>`}
+    ${shown && b.cards[shown] && (() => {
+      const pd = content.cards[b.cards[shown].id];
+      const pc = B.cardCost(content, b, shown);
+      const pbase = B.effCard(content, b, shown).cost;
+      const pSoar = !!b.soarCascade && pd.fn === 'respond';
+      return html`<div class=${cx('card-preview', touch && 'sheet')} aria-hidden="true"><${Card} content=${content} def=${pd} ml=${b.cards[shown].ml} cost=${pc} discounted=${pc < pbase || pSoar} tiltOn=${false} cls=${cx('big-preview', pSoar && 'soar-armed')}>${pSoar && html`<div class="soar-badge">⚡ SOAR · 0 · NO PERSISTENCE</div>`}</${Card}></div>`;
+    })()}
     <div class="bottom">
       <div class="deckcol" ref=${popRef}>
         <div class="pile" ...${tip(`Draw pile: ${b.draw.length} left. Discard: ${b.discard.length}. The discard is reshuffled when the draw pile runs out.`)}>Deck<div class="stack"><i/><b>${b.draw.length}</b></div><span class="dimmer">${b.discard.length} discard</span></div>
@@ -259,7 +270,7 @@ export function BattleScreen() {
           </div>
         </div>
       </div>
-      <div class="hand" tabindex="0" role="group" aria-label="Your hand">${b.hand.map((id, i) => { const d = content.cards[b.cards[id].id]; const c = B.cardCost(content, b, id); const base = B.effCard(content, b, id).cost; const ok = !d.unplayable && c <= b.energy.cur; const rot = (i - (n - 1) / 2) * Math.min(4, 22 / Math.max(n, 1)); const lift = Math.abs(i - (n - 1) / 2) ** 2 * 1.6; return html`<${Card} key=${id} content=${content} def=${d} ml=${b.cards[id].ml} cost=${c} discounted=${c < base} playable=${ok} unaffordable=${!ok} selected=${sel?.iid === id} onClick=${() => clickCard(id)} onContext=${(e) => { e.preventDefault(); setInspect(id); }} onEnter=${() => setPreview(id)} onLeaveCb=${() => setPreview(p => (p === id ? null : p))} cls="deal" i=${i} iid=${id} style=${{ '--rot': rot + 'deg', '--lift': lift + 'px' }}/>`; })}</div>
+      <div class="hand" tabindex="0" role="group" aria-label="Your hand">${b.hand.map((id, i) => { const d = content.cards[b.cards[id].id]; const c = B.cardCost(content, b, id); const base = B.effCard(content, b, id).cost; const soarArmed = !!b.soarCascade && d.fn === 'respond'; const ok = !d.unplayable && c <= b.energy.cur; const rot = (i - (n - 1) / 2) * Math.min(4, 22 / Math.max(n, 1)); const lift = Math.abs(i - (n - 1) / 2) ** 2 * 1.6; return html`<${Card} key=${id} content=${content} def=${d} ml=${b.cards[id].ml} cost=${c} discounted=${c < base || soarArmed} playable=${ok} unaffordable=${!ok} selected=${sel?.iid === id} onClick=${() => clickCard(id)} onContext=${(e) => { e.preventDefault(); setInspect(id); }} onEnter=${() => setPreview(id)} onLeaveCb=${() => setPreview(p => (p === id ? null : p))} cls=${cx('deal', soarArmed && 'soar-armed')} i=${i} iid=${id} style=${{ '--rot': rot + 'deg', '--lift': lift + 'px' }}>${soarArmed && html`<div class="soar-badge" title="SOAR Cascade armed: 0 Energy and strips Persistence">⚡ SOAR · 0</div>`}</${Card}>`; })}</div>
       <div class="energy-wrap"><div class=${cx('energy', b.energy.cur === 0 && 'empty')} ...${tip('Energy: spent to play cards. Resets each round.')}>${b.energy.cur}<small>/ ${b.energy.max}</small></div>
         ${b.doctrine && html`<div class="power"><button ...${tip(content.doctrines[b.doctrine].power.text)} class=${cx('btn small violet', sel?.power && 'pulse')} disabled=${b.powerUsed || b.energy.cur < content.doctrines[b.doctrine].power.cost || !!s.stage} onClick=${() => { if (sel?.power) setSel(null); else { const p = content.doctrines[b.doctrine].power; if (p.target === 'none') doAction({ type: 'POWER', target: {} }); else setSel({ power: true }); } }}><${Icon} n=${content.doctrines[b.doctrine].icon}/>${content.doctrines[b.doctrine].power.name} · ${content.doctrines[b.doctrine].power.cost}</button></div>`}
         <button class=${cx('btn good big', noMoves && !s.stage && 'pulse')} disabled=${!!s.stage || b.over || !!b.ttx?.pending} onClick=${() => doAction({ type: 'END_TURN' })}>End turn <span class="kbd">E</span></button></div>

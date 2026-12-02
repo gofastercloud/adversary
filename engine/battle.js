@@ -63,7 +63,7 @@ export function newBattle(content, o) {
     energy: { cur: 0, max: bt.energy }, energyNext: 0,
     cards: {}, draw: [], hand: [], discard: [], board: [],
     assets: [], controls: [], footholds: [], ghosts: [], policies: [],
-    relics: o.relics || [], flags: { ...(o.flags || {}) }, intel: 0, powerUsed: false, discountUsed: false, policyFree: false, soarUsed: false, exfilShield: 0, resLostRound: 0, revived: false,
+    relics: o.relics || [], flags: { ...(o.flags || {}) }, intel: 0, powerUsed: false, discountUsed: false, policyFree: false, soarUsed: false, soarCascade: false, soarCascadeUsed: false, triadUsed: {}, immutableUsed: false, exfilShield: 0, resLostRound: 0, revived: false,
     nid: { f: 1, k: 1, a: 0 }, moneyDelta: 0,
     adv: { id: o.adversary.id, name: advData.name, tier: o.adversary.tier || 1, boss: !!o.adversary.boss, elite: !!o.adversary.elite, traits: meta.traits || [], cards: {}, draw: [], hand: [], discard: [], intent: null, prep: 0, creds: 0, mapped: false, harvested: 0, phaseFired: [], firstBreachDone: false, energyBonusNext: 0, played: [] },
     doctrine: o.doctrine || null, ttx: null, assurance: o.assurance ?? 1, firstRevealRound: null, energyBonus: o.energyBonus || 0, handSize: o.handSize ?? null,
@@ -139,6 +139,20 @@ export function activeControls(b, assetId) {
   const a = asset(b, assetId);
   if (!a || a.down) return [];
   return b.controls.filter(k => k.asset === assetId && !k.disabledBy);
+}
+function stripPersistence(f) {
+  f.persistent = false;
+  if ('persist' in f) f.persist = false;
+}
+function hasZeroTrustTriad(content, b, assetId) {
+  const fns = new Set(activeControls(b, assetId).map(k => content.cards[k.card]?.fn || k.fn));
+  return fns.has('protect') && fns.has('detect') && fns.has('respond');
+}
+function hasImmutableRecovery(content, b, assetId) {
+  const backups = b.assets.filter(a => a.kind === 'backup' && !a.down);
+  if (!backups.length) return false;
+  const hasRecover = (id) => activeControls(b, id).some(k => (content.cards[k.card]?.fn || k.fn) === 'recover');
+  return hasRecover(assetId) || backups.some(bk => hasRecover(bk.id));
 }
 function ctrlStats(content, b, k) {
   const e = scaleCard(content.cards[k.card], k.ml);
@@ -317,8 +331,8 @@ function runFx(content, b, fx, ctx) {
     case 'resilience': { const h = Math.min(fx.n, b.res.max - b.res.cur); b.res.cur += h; ev(b, { t: 'res', n: h, cause: 'heal' }); return; }
     case 'exposure': addExposure(b, fx.n); ev(b, { t: 'expo', n: fx.n }); return;
     case 'intel': b.intel += fx.n; return;
-    case 'evict': if (F) evictFoothold(content, b, F, fx.n, 'evict'); return;
-    case 'evictPrivileged': for (const f of b.footholds.filter(f => f.asset === A?.id && f.privileged)) evictFoothold(content, b, f, fx.n, 'evict'); return;
+    case 'evict': if (F) { if (ctx.stripPersist) stripPersistence(F); evictFoothold(content, b, F, fx.n, 'evict'); } return;
+    case 'evictPrivileged': for (const f of b.footholds.filter(f => f.asset === A?.id && f.privileged)) { if (ctx.stripPersist) stripPersistence(f); evictFoothold(content, b, f, fx.n, 'evict'); } return;
     case 'damage': if (A) damageAsset(content, b, A, fx.n, 'self-inflicted'); return;
     case 'restoreBackup': {
       // Restoring needs a working backup: an active recovery control on the board (not broken by the adversary) gives a full rebuild
@@ -333,7 +347,7 @@ function runFx(content, b, fx, ctx) {
     case 'heal': if (A) { const was = A.hp; A.hp = Math.min(A.max, A.hp + fx.n); if (A.hp > 0) A.down = false; ev(b, { t: 'heal', asset: A.id, n: A.hp - was }); } return;
     case 'shield': if (A) A.shield += fx.n; return;
     case 'shieldExfil': b.exfilShield += fx.n; return;
-    case 'purge': if (A) for (const f of b.footholds.filter(f => f.asset === A.id)) evictFoothold(content, b, f, 99, 'purge'); return;
+    case 'purge': if (A) for (const f of b.footholds.filter(f => f.asset === A.id)) { if (ctx.stripPersist) stripPersistence(f); evictFoothold(content, b, f, 99, 'purge'); } return;
     case 'restore': if (A) for (const k of b.controls.filter(k => k.asset === A.id && k.disabledBy)) { k.disabledBy = null; ev(b, { t: 'restored', kid: k.kid, asset: A.id }); } return;
     case 'clearCreds': b.adv.creds = 0; return;
     case 'unstage': if (A) A.staged = false; return;
@@ -350,6 +364,7 @@ export function cardCost(content, b, iid) {
   const e = effCard(content, b, iid);
   let c = e.cost;
   if (e.type === 'policy' && b.policyFree) c = 0;
+  if (e.fn === 'respond' && b.soarCascade) return 0;
   const df = relicObj(content, b, 'discountFirst')[0];
   if (df && !b.discountUsed && e.fn === df.fn) c = c > 0 ? Math.max(1, c - df.n) : 0;
   return c;
@@ -391,9 +406,15 @@ export function playCard(content, b, iid, target = {}) {
   }
   // pay
   b.energy.cur -= cost;
+  const soarFired = e.fn === 'respond' && !!b.soarCascade;
   const df = relicObj(content, b, 'discountFirst')[0];
-  if (df && !b.discountUsed && e.fn === df.fn) b.discountUsed = true;
+  if (df && !b.discountUsed && e.fn === df.fn && !soarFired) b.discountUsed = true;
   if (e.type === 'policy' && b.policyFree) b.policyFree = false;
+  if (soarFired) {
+    b.soarCascade = false;
+    b.soarCascadeUsed = true;
+    if (target.fid) { const f = foot(b, target.fid); if (f) stripPersistence(f); }
+  }
   b.hand.splice(idx, 1);
   const card = content.cards[b.cards[iid].id];
 
@@ -416,7 +437,7 @@ export function playCard(content, b, iid, target = {}) {
     b.policies.push({ iid, id: card.id, ml: mlOf(b, iid) }); b.board.push(iid);
     ev(b, { t: 'policy', card: card.id });
   } else {
-    for (const fx of e.fx || []) runFx(content, b, fx, { asset: target.asset, fid: target.fid });
+    for (const fx of e.fx || []) runFx(content, b, fx, { asset: target.asset, fid: target.fid, stripPersist: soarFired });
     // consumables: 'battle' exhausts for this fight; 'run' is spent for the rest of the run
     if (e.consume) { (b.exhausted ||= []).push(iid); if (e.consume === 'run') (b.spent ||= []).push(iid); ev(b, { t: 'consumed', card: card.id, scope: e.consume }); }
     else b.discard.push(iid);
@@ -427,6 +448,8 @@ export function playCard(content, b, iid, target = {}) {
   if (e.fn) b.stats.fnsPlayed[e.fn] = (b.stats.fnsPlayed[e.fn] || 0) + 1;
   if (e.prop) b.stats.propsPlayed[e.prop] = (b.stats.propsPlayed[e.prop] || 0) + 1;
   ev(b, { t: 'played', iid, card: card.id, cost });
+  if (soarFired) ev(b, { t: 'combo', id: 'soar_cascade', name: 'SOAR Cascade', card: card.id, note: '0 Energy + stripped Persistence' });
+  if (e.fn === 'detect' && !b.soarCascadeUsed) b.soarCascade = true;
   checkEnd(content, b);
 }
 
@@ -477,7 +500,7 @@ function startRound(content, b) {
   b.round++; b.phase = 'defender';
   b.energy.max = content.tuning.battle.energy + relicPassive(content, b, 'energy') + b.energyBonus;
   b.energy.cur = b.energy.max + b.energyNext; b.energyNext = 0;
-  b.powerUsed = false; b.discountUsed = false; b.policyFree = false; b.soarUsed = false; b.exfilShield = 0; b.resLostRound = 0; b.resShieldUsedRound = false;
+  b.powerUsed = false; b.discountUsed = false; b.policyFree = false; b.soarUsed = false; b.soarCascade = false; b.soarCascadeUsed = false; b.triadUsed = {}; b.immutableUsed = false; b.exfilShield = 0; b.resLostRound = 0; b.resShieldUsedRound = false;
   b.intel = (b.intelBonus || 0) + relicPassive(content, b, 'intel'); b.intelBonus = 0;
   for (const a of b.assets) { a.isolated = false; a.blocked = false; a.shield = 0; a.shieldUsed = false; }
   // ghosts (persistence) return
@@ -714,7 +737,17 @@ function resolveAdv(content, b, c, target, cost) {
   const asst = target.asset ? asset(b, target.asset) : f ? asset(b, f.asset) : null;
   const vis = { t: 'adv_play', uid: c.uid, tech: c.id, name: c.name, tactic: c.tactic, kind: c.kind, asset: asst?.id || null, fid: f?.id || null, cost };
   ev(b, vis);
-  const blocked = (w, extra) => { b.stats.blocked++; addExposure(b, 1); ev(b, { t: 'blocked', tech: c.id, name: c.name, asset: asst?.id, ward: w.total, why: w.why, ...extra }); };
+  const blocked = (w, extra) => {
+    b.stats.blocked++; addExposure(b, 1);
+    const tgtId = extra?.asset || asst?.id;
+    ev(b, { t: 'blocked', tech: c.id, name: c.name, asset: asst?.id, ward: w.total, why: w.why, ...extra });
+    if (tgtId && !b.triadUsed?.[tgtId] && hasZeroTrustTriad(content, b, tgtId)) {
+      (b.triadUsed ||= {})[tgtId] = true;
+      addExposure(b, 1);
+      drawCards(content, b, 1);
+      ev(b, { t: 'combo', id: 'zero_trust_triad', name: 'Zero Trust Triad', asset: tgtId, note: 'Auto-Containment: +1 Exposure, draw 1' });
+    }
+  };
   const power = c.power + (['breach', 'spread'].includes(c.kind) ? A.prep : 0);
   switch (c.kind) {
     case 'prep': A.prep += 1; ev(b, { t: 'adv_prep' }); break;
@@ -775,12 +808,18 @@ function resolveAdv(content, b, c, target, cost) {
       const w = wardFor(content, b, asst.id, c);
       const sm = relicPassive(content, b, 'strikeMinus');
       let ransom = A.traits.filter(t => t.op === 'ransomPressure').reduce((s, t) => s + (b.round >= t.round ? t.n : 0), 0);
-      const dmg = power + ransom - w.total - sm;
+      let dmg = power + ransom - w.total - sm;
       if (dmg <= 0) { blocked(w); break; }
+      if (c.kind === 'strike' && !b.immutableUsed && hasImmutableRecovery(content, b, asst.id)) {
+        b.immutableUsed = true;
+        dmg = Math.max(0, dmg - 2);
+        addExposure(b, 2);
+        ev(b, { t: 'combo', id: 'immutable_recovery', name: 'Immutable Recovery Loop', asset: asst.id, note: '-2 strike damage, +2 Exposure' });
+      }
       const d = damageAsset(content, b, asst, dmg, c.id);
       if (d > 0) loseResilience(content, b, Math.ceil(d / 2), 'impact');
-      goalHit(content, b, c.kind === 'impair' ? 'impair' : 'strike', asst, dmg, power + ransom);
-      if (/^T1486|^T1490|^T1485|^T1561|^T1489/.test(c.id)) for (const n of asst.adjacent) { const B = asset(b, n); if (B.kind === 'backup' && !B.down) { const vaulted = activeControls(b, B.id).some(k => ctrlStats(content, b, k).flags.has('vault')); if (!vaulted) damageAsset(content, b, B, 2, c.id); else ev(b, { t: 'vault', asset: B.id }); } }
+      if (dmg > 0) goalHit(content, b, c.kind === 'impair' ? 'impair' : 'strike', asst, dmg, power + ransom);
+      if (dmg > 0 && /^T1486|^T1490|^T1485|^T1561|^T1489/.test(c.id)) for (const n of asst.adjacent) { const B = asset(b, n); if (B.kind === 'backup' && !B.down) { const vaulted = activeControls(b, B.id).some(k => ctrlStats(content, b, k).flags.has('vault')); if (!vaulted) damageAsset(content, b, B, 2, c.id); else ev(b, { t: 'vault', asset: B.id }); } }
       break;
     }
     case 'inhibit': {

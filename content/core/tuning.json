@@ -240,35 +240,118 @@
    "id": 0,
    "name": "Training",
    "note": "Gentler adversaries. Learn the loop.",
+   "twist": "Adversary power −1, energy −1, +10 starting Resilience.",
    "advPower": -1,
    "advEnergy": -1,
    "resilienceBonus": 10
   },
   {
    "id": 1,
-   "name": "Maturity Level 1",
+   "name": "ML1 Baseline",
    "note": "The intended experience.",
+   "twist": "Standard rules.",
    "advPower": 0,
    "advEnergy": 0,
    "resilienceBonus": 0
   },
   {
    "id": 2,
-   "name": "Maturity Level 2",
-   "note": "Adversaries start with a foothold and tools.",
-   "advPower": 0,
-   "advEnergy": 0,
-   "resilienceBonus": 0,
-   "startFoothold": 1
+   "name": "Shadow IT",
+   "note": "Unmanaged legacy systems add friction from day one.",
+   "twist": "Start each run with 1 Technical Debt card in deck.",
+   "startDebt": 1
   },
   {
    "id": 3,
-   "name": "Maturity Level 3",
-   "note": "Targeted, resourced, patient.",
-   "advPower": 1,
-   "advEnergy": 0,
-   "resilienceBonus": -4,
-   "startFoothold": 1
+   "name": "Assume Breach",
+   "note": "Intrusions are already underway in high-value encounters.",
+   "twist": "Elites & Bosses start with 1 hidden foothold.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1
+  },
+  {
+   "id": 4,
+   "name": "Budget Freeze",
+   "note": "Tighter procurement budgets make every purchase hurt.",
+   "twist": "Procurement shop costs +15%.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15
+  },
+  {
+   "id": 5,
+   "name": "Living off the Land",
+   "note": "Adversaries blend into native tooling deeper in the campaign.",
+   "twist": "Adversary foothold stealth +1 in Act 2–3.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1
+  },
+  {
+   "id": 6,
+   "name": "Regulatory Scrutiny",
+   "note": "Lower organisational tolerance for disruption.",
+   "twist": "Starting Resilience −6.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1,
+   "resilienceBonus": -6
+  },
+  {
+   "id": 7,
+   "name": "Supply Chain Pressure",
+   "note": "Degraded infrastructure leaves less room for layered controls.",
+   "twist": "One non-jewel asset starts each battle with 1 fewer control slot.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1,
+   "resilienceBonus": -6,
+   "disabledSlot": 1
+  },
+  {
+   "id": 8,
+   "name": "Alert Fatigue",
+   "note": "Analysts open every incident already overloaded.",
+   "twist": "Hand size −1 on Round 1 of each battle.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1,
+   "resilienceBonus": -6,
+   "disabledSlot": 1,
+   "round1HandPenalty": 1
+  },
+  {
+   "id": 9,
+   "name": "Zero-Day Window",
+   "note": "Apex adversaries close on their objective faster.",
+   "twist": "Bosses need −1 goal progress to breach.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1,
+   "resilienceBonus": -6,
+   "disabledSlot": 1,
+   "round1HandPenalty": 1,
+   "bossGoalNeedDelta": -1
+  },
+  {
+   "id": 10,
+   "name": "Nation-State / Apex",
+   "note": "Signature tradecraft hits harder across every encounter.",
+   "twist": "Adversary signature (assessed) techniques gain +1 power.",
+   "startDebt": 1,
+   "eliteStartFoothold": 1,
+   "shopCostMult": 1.15,
+   "stealthAct2": 1,
+   "resilienceBonus": -6,
+   "disabledSlot": 1,
+   "round1HandPenalty": 1,
+   "bossGoalNeedDelta": -1,
+   "sigPowerBonus": 1
   }
  ],
  "rewards": {

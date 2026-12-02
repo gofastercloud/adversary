@@ -27,6 +27,10 @@ export function newRun(content, { seed, doctrine = 'architect', assurance = 1, m
     result: null, ttx: null
   };
   for (const id of d.deck) run.deck.push({ iid: 'd' + run.nextIid++, id, ml: 1, ...(content.cards[id]?.type === 'control' ? { mods: [] } : {}) });
+  const debtId = content.cards['s.debt'] ? 's.debt' : content.cards['status.techdebt'] ? 'status.techdebt' : null;
+  if (as.startDebt && debtId) {
+    for (let i = 0; i < as.startDebt; i++) run.deck.push({ iid: 'd' + run.nextIid++, id: debtId, ml: 1 });
+  }
   const rl = content.relics[d.relic]?.hooks?.passive?.maxResilience; if (rl) { run.res.max += rl; run.res.cur += rl; }
   if (mode === 'ttx') {
     const t = content.ttx.find(x => x.id === ttxId); if (!t) bad('unknown TTX ' + ttxId);
@@ -237,9 +241,11 @@ function advance(content, run, events) {
 // ───────────────────────────── shop / rest / event / whiteboard ─────────────────────────────
 function makeShop(content, run) {
   const sh = content.tuning.shop;
-  const cards = rollCards(content, run, 5, { rare: 0.7 }).map(id => ({ kind: 'card', id, cost: Math.round(sh.cardCost[content.cards[id].rarity] * (0.9 + rand(run.rng, run.seed, 'shop') * 0.25)), sold: false }));
-  const relics = rollRelics(content, run, 2).map(id => ({ kind: 'relic', id, cost: Math.round(sh.relicCost[content.relics[id].rarity] * (0.9 + rand(run.rng, run.seed, 'shop') * 0.2)), sold: false }));
-  return { slots: [...cards, ...relics], removeCost: sh.removeCost + sh.removeStep * run.stats.removed, removed: false, healed: false };
+  const as = content.tuning.assurance[run.assurance] || content.tuning.assurance[1] || {};
+  const mult = as.shopCostMult || 1;
+  const cards = rollCards(content, run, 5, { rare: 0.7 }).map(id => ({ kind: 'card', id, cost: Math.round(sh.cardCost[content.cards[id].rarity] * (0.9 + rand(run.rng, run.seed, 'shop') * 0.25) * mult), sold: false }));
+  const relics = rollRelics(content, run, 2).map(id => ({ kind: 'relic', id, cost: Math.round(sh.relicCost[content.relics[id].rarity] * (0.9 + rand(run.rng, run.seed, 'shop') * 0.2) * mult), sold: false }));
+  return { slots: [...cards, ...relics], removeCost: Math.round((sh.removeCost + sh.removeStep * run.stats.removed) * mult), healCost: Math.round(sh.healCost * mult), removed: false, healed: false };
 }
 function makeWhiteboard(content, run) {
   const sys = content.systems[Math.min(content.systems.length - 1, run.act <= 1 ? 0 : run.act === 2 ? 1 : (run.step % 2))];
@@ -284,7 +290,7 @@ function startBattle(content, run, events) {
   run.battle = B.newBattle(content, {
     seed: bseed, deck: run.deck.filter(c => content.cards[c.id].type !== 'status' || true).map(c => ({ ...c, ...(c.mods?.length ? { mods: [...c.mods] } : {}) })),
     adversary: { id: n.adv, tier: n.tier, boss: n.type === 'boss', elite: n.type === 'elite' },
-    resilience: { cur: run.res.cur, max: run.res.max }, relics: run.relics, doctrine: run.doctrine, assurance: run.assurance,
+    resilience: { cur: run.res.cur, max: run.res.max }, relics: run.relics, doctrine: run.doctrine, assurance: run.assurance, act: run.act,
     flags: run.flags, modelBonus: run.modelBonus, ttx: ttx ? { injects: ttx.injects, objectives: ttx.objectives, rounds: ttx.rounds } : null
   });
   run.flags = {}; run.modelBonus = 0; run.phase = 'battle'; run.briefing = null;
@@ -331,7 +337,7 @@ export function finish(content, run, won, events) {
   const points = Math.round(base * mult) + (run.ttx?.result?.score || 0) * 10;
   run.result = { won, act: Math.min(run.act, 3), battles: s.battles, bosses: s.bosses, points, assurance: run.assurance, doctrine: run.doctrine, scenario: run.scenario, mode: run.mode, deckSize: run.deck.length, relics: run.relics.length };
   const byFn = {}, byId = {}; let ml3 = 0, debt = 0;
-  for (const c of run.deck) { const d = content.cards[c.id]; byFn[d.fn] = (byFn[d.fn] || 0) + 1; byId[c.id] = (byId[c.id] || 0) + 1; if (c.ml >= 3) ml3++; if (c.id === 'status.techdebt') debt++; }
+  for (const c of run.deck) { const d = content.cards[c.id]; byFn[d.fn] = (byFn[d.fn] || 0) + 1; byId[c.id] = (byId[c.id] || 0) + 1; if (c.ml >= 3) ml3++; if (c.id === 'status.techdebt' || c.id === 's.debt') debt++; }
   const playable = run.deck.length - debt;
   const topFnShare = playable ? Math.max(0, ...Object.entries(byFn).filter(([k]) => k).map(([, v]) => v)) / run.deck.length : 0;
   events.push({ t: won ? 'run_won' : 'run_lost', ...run.result, stats: s, deck: { size: run.deck.length, maxDup: Math.max(0, ...Object.values(byId)), techdebt: debt, ml3, topFnShare: +topFnShare.toFixed(2), fns: Object.keys(byFn).length }, resEnd: run.res.cur, resMax: run.res.max, relicCount: run.relics.length, money: run.money });
@@ -406,8 +412,10 @@ export function runAction(content, run0, action, { inPlace = false } = {}) {
     }
     case 'HEAL_SHOP': {
       if (ph !== 'shop' || run.shop.healed) bad('Cannot heal.');
-      const sh = content.tuning.shop; if (run.money < sh.healCost) bad('Not enough budget.');
-      run.money -= sh.healCost; heal(run, sh.healAmount); run.shop.healed = true; break;
+      const sh = content.tuning.shop;
+      const healCost = run.shop.healCost ?? sh.healCost;
+      if (run.money < healCost) bad('Not enough budget.');
+      run.money -= healCost; heal(run, sh.healAmount); run.shop.healed = true; break;
     }
     case 'LEAVE': {
       if (ph !== 'shop' && ph !== 'rest') bad('Nothing to leave.');

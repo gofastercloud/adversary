@@ -68,6 +68,10 @@ export function Setup() {
   const [org, setOrg] = useState(null);
   useEffect(() => { let live = true; fetch(`content/packs/${scn}.json?v=${man.version}`).then(r => r.json()).then(p => live && setOrg(p)); return () => { live = false; }; }, [scn]);
   const D = core.doctrines.doctrines;
+  const rungs = core.tuning.assurance;
+  const curRung = rungs.find(a => a.id === as) || rungs[1];
+  const activeComps = rungs.filter(a => a.id >= 2 && a.id <= as);
+  const nextLocked = rungs.find(a => a.id === maxAs + 1);
   const start = async () => { unlock(); sfx.turn(); await app.startRun({ scenario: scn, doctrine: doc, assurance: as, seed: seed.trim() || undefined }); };
   return html`<div class="screen setup"><div class="setup-head"><div class="row"><button class="btn ghost small" onClick=${() => app.goto('title')}><${Icon} n="chevron-right" cls="" style="transform:rotate(180deg)"/>Back</button><h2>New run</h2></div><${Art} kind="defender" cls="art-setup"/></div>
     <h3 class="dim">1 · Scenario — whose network are you defending?</h3>
@@ -75,8 +79,32 @@ export function Setup() {
     ${org && html`<div class="panel" style="padding:.9rem 1.1rem"><b>${org.org.name}</b> — ${org.org.sector}<p class="dim" style="margin:.4em 0">${org.org.brief}</p><div class="row wrap">${org.org.regimes.map(r => html`<span class="chip" title=${r.note}><${Icon} n="gavel"/>${r.name}</span>`)}</div></div>`}
     <h3 class="dim">2 · Doctrine — your playstyle and starting deck</h3>
     <div class="picker">${D.map(d => { const lock = !unlocked.includes(d.id); const ach = lock && core.achievements.achievements.find(a => a.id === d.unlock); return html`<button class=${cx('pick', doc === d.id && 'on')} style="--c:var(--accent2)" onClick=${() => !lock && (sfx.click(), setDoc(d.id))}><h3><span class="pk-ic"><${Icon} n=${d.icon}/></span>${d.name}</h3><p>${d.blurb}</p><p class="dimmer"><b>${d.power.name}</b>: ${d.power.text}</p><div class="deckmini">${d.deck.map(id => html`<i style=${`--fn:${FNCOL[id.startsWith('c.') ? id.split('.')[1] : ({ 'x.patch': 'protect', 'x.threathunt': 'detect', 'x.training': 'govern', 'x.soar': 'respond' }[id] || 'protect')]}`}/>`)}</div>${lock && html`<div class="lock"><div><${Icon} n="lock" cls="lg"/><br/>Locked<br/><small>${ach ? ach.desc : 'Earn an achievement'}</small></div></div>`}</button>`; })}</div>
-    <h3 class="dim">3 · Assurance — maturity level of the adversaries</h3>
-    <div class="picker">${core.tuning.assurance.map(a => html`<button class=${cx('pick', as === a.id && 'on')} style="--c:var(--warn)" onClick=${() => a.id <= maxAs && (sfx.click(), setAs(a.id))}><h3>${a.name}</h3><p>${a.note}</p>${a.id > maxAs && html`<div class="lock">Win a run at ML${a.id - 1} to unlock</div>`}</button>`)}</div>
+    <h3 class="dim">3 · Threat Landscape — escalation rungs (0–10)</h3>
+    <div class="ladder-box panel">
+      <div class="ladder-head">
+        <button type="button" class="btn ghost small ladder-step" aria-label="Previous rung" disabled=${as <= 0} onClick=${() => { sfx.click(); setAs(Math.max(0, as - 1)); }}><${Icon} n="chevron-right" style="transform:rotate(180deg)"/></button>
+        <div class="ladder-cur">
+          <div class="ladder-cur-top"><span class="ladder-badge">${as === 0 ? 'TRAINING' : `RUNG ${curRung.id}`}</span><strong>${curRung.name}</strong><span class="ladder-mult mono">Score ×${(1 + 0.25 * curRung.id).toFixed(2).replace(/\.00$/, '')}</span></div>
+          <p class="ladder-note">${curRung.note}</p>
+        </div>
+        <button type="button" class="btn ghost small ladder-step" aria-label="Next rung" disabled=${as >= maxAs} onClick=${() => { sfx.click(); setAs(Math.min(maxAs, as + 1)); }}><${Icon} n="chevron-right"/></button>
+      </div>
+      <div class="ladder-rail" role="radiogroup" aria-label="Threat Landscape rung">
+        ${rungs.map(a => {
+          const locked = a.id > maxAs;
+          const on = as === a.id;
+          return html`<button type="button" role="radio" aria-checked=${on} class=${cx('ladder-pill', on && 'on', a.id === 0 && 'train', locked && 'locked')} disabled=${locked} title=${locked ? `Win a run at Rung ${a.id - 1} to unlock` : `${a.name}: ${a.twist || a.note}`} onClick=${() => { if (!locked) { sfx.click(); setAs(a.id); } }}>
+            <span class="lp-num">${a.id}</span>
+            <span class="lp-lbl">${a.id === 0 ? 'TRN' : locked ? html`<${Icon} n="lock"/>` : `R${a.id}`}</span>
+          </button>`;
+        })}
+      </div>
+      <div class="ladder-summary">
+        <div class="ladder-twist"><span class="lt-lbl">${as === 0 ? 'Training rules' : as === 1 ? 'Baseline rules' : `Rung ${as} twist`}</span><span>${curRung.twist || curRung.note}</span></div>
+        ${activeComps.length > 0 && html`<div class="ladder-cum"><div class="lc-head">Cumulative complications active (Rungs 2–${as})</div><ul class="ladder-mods">${activeComps.map(c => html`<li class=${cx(c.id === as && 'is-new')}><span class="lm-rung">R${c.id} · ${c.name}</span><span class="lm-tx">${c.twist}</span></li>`)}</ul></div>`}
+        ${nextLocked && html`<div class="ladder-unlock"><${Icon} n="lock"/><span>Win a run at Rung ${maxAs} to unlock Rung ${nextLocked.id} (${nextLocked.name}).</span></div>`}
+      </div>
+    </div>
     <div class="begin-bar"><details style="flex:1;min-width:220px"><summary class="dim" style="cursor:pointer;font-family:var(--font-display);letter-spacing:.12em;font-size:.78rem;padding:.4em 0">Advanced</summary><input placeholder="Seed (optional — share it for the same run)" value=${seed} onInput=${e => setSeed(e.target.value)} style="width:100%;margin-top:.4rem;padding:.7em 1em;border-radius:10px;border:1px solid var(--line2);background:rgba(0,0,0,.4);color:var(--ink);font-family:var(--font-mono)"/></details><button class="btn primary big" onClick=${start}><${Icon} n="rocket"/>Begin operation</button></div></div>`;
 }
 

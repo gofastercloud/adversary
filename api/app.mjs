@@ -6,7 +6,7 @@ import { json, err, bearer, parseBody, sanitiseHandle } from './lib/http.mjs';
 import { sha256, safeEqual } from './lib/store.mjs';
 
 const LIMITS = { runBody: 320_000, maxActions: 9000, profileBody: 64_000, perMinute: 6, perDay: 120 };
-const BOARD_RE = /^(daily:\d{4}-\d{2}-\d{2}|all:[a-z0-9-]{2,32}:ML[0-3]|ttx:[a-z0-9-]{2,40})$/;
+const BOARD_RE = /^(daily:\d{4}-\d{2}-\d{2}|all:[a-z0-9-]{2,32}:ML([0-9]|10)|ttx:[a-z0-9-]{2,40})$/;
 const DAY = 86400;
 
 export function createApi(store, { now = () => Date.now() } = {}) {
@@ -118,7 +118,7 @@ export function validateRunBody(b) {
   if (!i || typeof i !== 'object') return 'init required';
   if (typeof i.seed !== 'string' || i.seed.length < 1 || i.seed.length > 80) return 'bad seed';
   if (!doctrineIds.includes(i.doctrine)) return 'bad doctrine';
-  if (!Number.isInteger(i.assurance) || i.assurance < 0 || i.assurance > 3) return 'bad assurance';
+  if (!Number.isInteger(i.assurance) || i.assurance < 0 || i.assurance > 10) return 'bad assurance';
   if (!['run', 'ttx'].includes(i.mode)) return 'bad mode';
   if (i.mode === 'ttx' && !(typeof i.ttxId === 'string' && /^[a-z0-9-]{2,40}$/.test(i.ttxId))) return 'bad ttxId';
   if (typeof b.scenario !== 'string' || !/^[a-z0-9-]{2,32}$/.test(b.scenario)) return 'bad scenario';
@@ -139,7 +139,7 @@ export function cleanProfile(p) {
     ach: { unlocked: idMap(p.ach?.unlocked, ACH, 4e15, 400), progress: idMap(p.ach?.progress, /^ach\.[a-z0-9:-]{1,56}$/, 1e9, 800) },
     stats: { runs: num(p.stats?.runs, 1e6), wins: num(p.stats?.wins, 1e6), battles: num(p.stats?.battles, 1e7), bestPoints: num(p.stats?.bestPoints, 1e9), playSeconds: num(p.stats?.playSeconds, 1e9) },
     codex: { adv: idMap(p.codex?.adv, ID, 1e6, 200), tech: idMap(p.codex?.tech, ID, 1e6, 1200), card: idMap(p.codex?.card, ID, 1e6, 200), relic: idMap(p.codex?.relic, ID, 1e6, 100), ref: {} },
-    unlocks: { doctrines: (Array.isArray(p.unlocks?.doctrines) ? p.unlocks.doctrines : []).filter(d => typeof d === 'string' && doctrineIds.includes(d)), assurance: num(p.unlocks?.assurance, 3) || 1 },
+    unlocks: { doctrines: (Array.isArray(p.unlocks?.doctrines) ? p.unlocks.doctrines : []).filter(d => typeof d === 'string' && doctrineIds.includes(d)), assurance: num(p.unlocks?.assurance, 10) || 1 },
     daily: { streak: num(p.daily?.streak, 10000), best: num(p.daily?.best, 1e9), last: /^\d{4}-\d{2}-\d{2}$/.test(p.daily?.last || '') ? p.daily.last : null, done: {} },
     settings: {}
   };

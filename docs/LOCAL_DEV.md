@@ -11,8 +11,10 @@ There are three tiers for local development. Start at the first; move down only 
 `npm run dev` builds the SPA, serves it on `http://localhost:5173` and mounts the local API handlers under `/api` via
 `api/local.mjs`, so leaderboard, daily challenge and profile sync all work locally with no external accounts.
 
-Note that production hosting on Cloudflare Pages (`https://adversary-9gp.pages.dev`) serves the static bundle from
-`dist/pages/` with `apiBase: null` (offline SPA at `/play/`, security headers in `_headers`) and no backend API.
+In production, hosting is split cleanly across two static subdomains with no backend API:
+
+- **Playable game (Cloudflare Pages):** `https://adversary-game.davebarton.cc` (project `adversary` / `https://adversary-9gp.pages.dev`) serves the static SPA built with `API_BASE=off npm run build` into `dist/web/` (`apiBase: null`, security headers in `dist/web/_headers`).
+- **Showcase site (GitHub Pages):** `https://adversary.davebarton.cc` serves the static showcase site built by `npm run build:pages` into `dist/pages/` (see [PAGES.md](PAGES.md)).
 
 ## Which local database tool?
 

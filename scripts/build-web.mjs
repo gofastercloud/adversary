@@ -64,6 +64,18 @@ export async function buildWeb({ apiBase = process.env.API_BASE ?? '/api' } = {}
   let html = readFileSync(j('web/index.html'), 'utf8').replace('%%JS%%', `assets/${js}`).replace('%%CSS%%', `assets/${css}`).replace('%%SPRITE%%', sprite).replace(/%%VERSION%%/g, version);
   w('index.html', html);
   w('config.json', { apiBase: resolvedApiBase, version });
+  w('_headers', [
+    '/*',
+    "  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
+    '  X-Content-Type-Options: nosniff',
+    '  X-Frame-Options: DENY',
+    '  Referrer-Policy: no-referrer',
+    '',
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+  ].join('\n'));
   console.log(`web built: ${js} (${(readFileSync(path.join(dist, 'assets', js)).length / 1024).toFixed(0)} KB), ${css}, content ${version}`);
   return { dist, version };
 }

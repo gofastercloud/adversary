@@ -81,6 +81,22 @@ test('buildWeb copies audio and art into dist/web/assets and supports API_BASE=o
   assert.equal(defCfg.apiBase, '/api');
 });
 
+test('buildWeb writes dist/web/_headers with strict security headers and immutable /assets/* caching', async () => {
+  const { dist } = await buildWeb({ apiBase: 'off' });
+  const headersPath = path.join(dist, '_headers');
+  assert.ok(existsSync(headersPath), 'dist/web/_headers should exist');
+  const headers = readFileSync(headersPath, 'utf8');
+
+  assert.match(headers, /^\/\*\r?\n/m);
+  assert.ok(headers.includes("default-src 'self'"), 'CSP missing default-src self');
+  assert.ok(headers.includes("frame-ancestors 'none'"), 'CSP missing frame-ancestors none');
+  assert.ok(headers.includes('Strict-Transport-Security: max-age=31536000; includeSubDomains'));
+  assert.ok(headers.includes('X-Content-Type-Options: nosniff'));
+  assert.ok(headers.includes('X-Frame-Options: DENY'));
+  assert.ok(headers.includes('Referrer-Policy: no-referrer'));
+  assert.match(headers, /^\/assets\/\*\r?\n\s+Cache-Control: public, max-age=31536000, immutable/m);
+});
+
 test('dev-server MIME table covers audio, image, video and caption extensions', () => {
   assert.equal(MIME['.mp3'], 'audio/mpeg');
   assert.equal(MIME['.webp'], 'image/webp');

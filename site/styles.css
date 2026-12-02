@@ -317,6 +317,7 @@ a:hover {
 .section {
   padding-block: 4.5rem;
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: var(--header-h);
 }
 
 .section-alt {
@@ -360,6 +361,63 @@ a:hover {
   border-top: 1px solid var(--line);
   font-size: var(--scale-small);
   color: var(--ink-3);
+}
+
+/* ── Tutorial Chapter Strip ─────────────────────────────────────────────────── */
+.chapter-strip {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.chapter-step {
+  padding: 1.15rem 1rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.chapter-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--scale-small);
+}
+
+.chapter-index {
+  color: var(--accent-amber);
+  font-weight: 700;
+}
+
+.chapter-time {
+  color: var(--ink-3);
+}
+
+.chapter-title {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: var(--scale-body);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink-1);
+}
+
+.chapter-desc {
+  margin: 0;
+  font-size: var(--scale-small);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.tutorial-cta {
+  margin-top: 1.75rem;
 }
 
 /* ── Core Systems Grid ──────────────────────────────────────────────────────── */
@@ -591,7 +649,7 @@ a:hover {
 
 /* ── Closing CTA ────────────────────────────────────────────────────────────── */
 .cta-band {
-  background: var(--bg-1);
+  background: var(--bg-2);
 }
 
 .cta-inner {
@@ -649,6 +707,18 @@ a:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .chapter-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chapter-title {
+    min-height: 0;
+  }
+
+  .chapter-step:last-child {
+    grid-column: 1 / -1;
+  }
+
   .media-layout {
     grid-template-columns: 1fr;
   }
@@ -689,6 +759,18 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
+  .chapter-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .chapter-title {
+    min-height: 0;
+  }
+
+  .chapter-step:last-child {
+    grid-column: auto;
+  }
+
   .pack-row {
     grid-template-columns: 2.5rem 1fr;
     gap: 0.35rem 0.75rem;
@@ -708,5 +790,12 @@ a:hover {
 
   .audio-status {
     grid-column: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

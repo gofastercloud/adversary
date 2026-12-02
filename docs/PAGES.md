@@ -1,13 +1,13 @@
-# GitHub Pages Showcase Site
+# GitHub Pages showcase site
 
-ADVERSARY uses a clean two-subdomain hosting architecture:
+ADVERSARY splits its hosting across two subdomains:
 
 | Surface | Host | URL | Build output |
 |---|---|---|---|
 | Showcase & trailer site | GitHub Pages | `https://adversary.davebarton.cc` | `dist/pages/` |
 | Playable browser game | Cloudflare Pages | `https://adversary-game.davebarton.cc` | `dist/web/` |
 
-Every **Play** call to action on the showcase site links directly to `https://adversary-game.davebarton.cc`. The showcase build intentionally omits `/play/` so the two deployments stay decoupled.
+Every Play link on the showcase site points to `https://adversary-game.davebarton.cc`. The showcase build omits `/play/` so the two deployments stay separate.
 
 ## Building locally
 
@@ -38,20 +38,17 @@ Open `http://127.0.0.1:8765` in your browser.
 
 ## Custom domain (`adversary.davebarton.cc`)
 
-`npm run build:pages` writes `dist/pages/CNAME` with `adversary.davebarton.cc`. To connect the custom domain:
+`npm run build:pages` writes `adversary.davebarton.cc` to `dist/pages/CNAME`. To connect the custom domain:
 
-1. In your DNS provider for `davebarton.cc`, add a `CNAME` record:
-   - **Name:** `adversary`
-   - **Target:** `gofastercloud.github.io`
-   *(Alternatively, if using apex records, point `A` / `AAAA` records to GitHub Pages' published IP addresses.)*
-2. In the GitHub repository, open **Settings → Pages**:
-   - Set **Source** to **GitHub Actions**.
-   - Confirm **Custom domain** shows `adversary.davebarton.cc`.
-   - Enable **Enforce HTTPS** once DNS propagation and certificate provisioning complete.
+1. In your DNS provider for `davebarton.cc`, add a `CNAME` record with name `adversary` and target `gofastercloud.github.io`. (If you use apex records instead, point `A` and `AAAA` records to GitHub Pages' published IP addresses.)
+2. In the GitHub repository, open Settings, then Pages:
+   - Set Source to GitHub Actions.
+   - Confirm Custom domain shows `adversary.davebarton.cc`.
+   - Enable Enforce HTTPS once DNS propagates and the certificate is issued.
 
 ## GitHub Actions workflow (`.github/workflows/pages.yml`)
 
-Install the following workflow at `.github/workflows/pages.yml` to build and deploy `dist/pages/` automatically on pushes to `main`:
+Place this workflow at `.github/workflows/pages.yml` to build and deploy `dist/pages/` on pushes to `main`:
 
 ```yaml
 name: Deploy Showcase to GitHub Pages

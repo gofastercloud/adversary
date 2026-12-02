@@ -1,6 +1,6 @@
 # Data sources and regeneration
 
-All real data is committed under `data/` so the game builds offline. Rebuild from upstream with `npm run data`.
+All real datasets are committed under `data/` so the game builds offline. Rebuild them from upstream with `npm run data`.
 
 | Dataset | Upstream | Script | Output |
 |---|---|---|---|
@@ -12,25 +12,20 @@ All real data is committed under `data/` so the game builds offline. Rebuild fro
 | CTID Attack Flow corpus | `.../attack-flow/corpus` | `build-flows.mjs` | `data/flows/*` (40 incidents, transitions, goal tags) |
 | Baseline prevalence | derived from ATT&CK + flows | `build-baseline.mjs` | `p`, `pg`, `po`, `g` on `data/attack/techniques.json`, `data/baseline/summary.json` |
 
-Run order matters (`npm run data` does it): attack data, custom adversaries, mapping data, flows, baseline. The attack-data
-step rewrites the technique table, so the later steps must run after it.
+Run order matters (`npm run data` runs them in order): attack data, custom adversaries, mapping data, flows, then baseline. The attack-data step rewrites the technique table, so the remaining steps must run after it.
 
 ## What each derived field means
 
-- `m`: ATT&CK mitigations of the technique (STIX `mitigates`). `c`: NIST 800-53 controls mapped by CTID.
-- `pg`: percent of intrusion sets (directly or via software) using the technique, per domain. `po`: percent of the 40
-  documented incidents using it. `p = 0.7·pg + 0.3·po`. `g`: percent of incidents with a given goal using it.
-- Goal tags on flows are editorial (a heuristic over terminal techniques plus overrides where it misread an incident).
-- ATT&CK v19 renumbered some ICS techniques; CTID's OT collection predates that, so only ids that still exist are kept.
+- `m`: ATT&CK mitigations for the technique (STIX `mitigates`). `c`: NIST 800-53 controls mapped by CTID.
+- `pg`: percentage of intrusion sets (directly or via software) using the technique, per domain. `po`: percentage of the 40 documented incidents using it. `p = 0.7·pg + 0.3·po`. `g`: percentage of incidents with a given goal using it.
+- Goal tags on flows are editorial: a heuristic over terminal techniques with manual overrides where it misread an incident.
+- ATT&CK v19 renumbered some ICS techniques. CTID's OT collection predates that change, so the build only keeps IDs that still exist.
 
 ## Licences
 
-ATT&CK and EMB3D: © The MITRE Corporation, used under their terms of use. CTID projects: Apache-2.0. See `data/attack/NOTICE.md`.
-The prevalence and goal fields are the project's own derived figures, not MITRE content. Vendor-sourced profiles (TeamPCP) cite
-Trend Micro, Sophos and the Cloud Security Alliance and record behaviours only.
+ATT&CK and EMB3D are © The MITRE Corporation, used under their terms of use. CTID projects use Apache-2.0. See `data/attack/NOTICE.md`. The prevalence and goal fields are this project's own derived figures, separate from MITRE content. Vendor-sourced profiles (such as TeamPCP) cite Trend Micro, Sophos, and the Cloud Security Alliance and record behaviours only.
 
 ## Known gaps
 
-- CTID's Sightings Ecosystem (6M+ sightings; 15 techniques make 90% of observations) is only published as a report, so it
-  is not ingested. If a raw dataset is released, it should replace the 30% incident-frequency term.
-- Attack Flow descriptions are the corpus authors' summaries; the game quotes and links them but does not re-verify them.
+- CTID's Sightings Ecosystem (6M+ sightings; 15 techniques account for 90% of observations) is only published as a report, so it is not ingested. If a raw dataset is released, it should replace the 30% incident-frequency term.
+- Attack Flow descriptions are the corpus authors' summaries. The game quotes and links them without re-verifying each incident.
